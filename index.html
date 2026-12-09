@@ -166,7 +166,7 @@
     .mom-grid {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 8px;
       font-size: 13px;
     }
     .mom-row {
@@ -175,6 +175,24 @@
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
+    }
+    .mom-divider {
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
+      margin-top: 2px;
+    }
+    .top3-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: 4px;
+      font-size: 12px;
+    }
+    .top3-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      color: var(--muted);
     }
 
     .chart-wrap { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
@@ -484,9 +502,9 @@
       </div>
     </div>
 
-    <!-- 전월 대비 소비 리포트 -->
+    <!-- 상세 소비 분석 리포트 -->
     <div class="card">
-      <div style="font-size:14px; font-weight:600; margin-bottom:8px;">📊 전월 대비 소비 리포트</div>
+      <div style="font-size:14px; font-weight:600; margin-bottom:8px;">📊 소비 분석 리포트</div>
       <div class="mom-grid" id="momReport"></div>
     </div>
 
@@ -1005,56 +1023,105 @@
       pushToCloud(false);
     }
 
-    // === 전월 대비 소비 리포트 ===
+    // === 상세 소비 분석 리포트 ===
     function getPrevMonth(ym) {
       const [y, m] = ym.split("-").map(Number);
       if (m === 1) return `${y - 1}-12`;
       return `${y}-${String(m - 1).padStart(2, "0")}`;
     }
 
-    function renderMoM(month, expense, catTotals) {
+    function renderReport(month, monthEntries, expense, catTotals) {
       const box = document.getElementById("momReport");
+      const lines = [];
+
+      // 1) 전월 대비 증감
       const prevMonth = getPrevMonth(month);
       const prevEntries = entries.filter(e => e.date.startsWith(prevMonth) && e.type === "지출");
-
       if (prevEntries.length === 0) {
-        box.innerHTML = `<div style="color:var(--muted);">지난달(${prevMonth.slice(5)}월) 지출 기록이 없어 비교할 수 없습니다.</div>`;
-        return;
+        lines.push(`<div class="mom-row"><span>전월 대비</span><span style="color:var(--muted);">지난달(${prevMonth.slice(5)}월) 기록 없음</span></div>`);
+      } else {
+        let prevExpense = 0;
+        const prevCats = {};
+        prevEntries.forEach(e => {
+          prevExpense += e.amount;
+          prevCats[e.category] = (prevCats[e.category] || 0) + e.amount;
+        });
+
+        const diff = expense - prevExpense;
+        const pct = prevExpense > 0 ? Math.round((diff / prevExpense) * 100) : 0;
+        const diffCls = diff > 0 ? "expense-text" : "ok-text";
+        const diffSign = diff > 0 ? "+" : "";
+
+        lines.push(`
+          <div class="mom-row">
+            <span>지난달(${prevMonth.slice(5)}월: ${prevExpense.toLocaleString()}원) 대비</span>
+            <strong class="${diffCls}">${diffSign}${diff.toLocaleString()}원 (${diffSign}${pct}%)</strong>
+          </div>
+        `);
+
+        const allCats = new Set([...Object.keys(catTotals), ...Object.keys(prevCats)]);
+        let maxInc = { cat: "", val: 0 };
+        let maxDec = { cat: "", val: 0 };
+        allCats.forEach(cat => {
+          const d = (catTotals[cat] || 0) - (prevCats[cat] || 0);
+          if (d > maxInc.val) maxInc = { cat, val: d };
+          if (d < maxDec.val) maxDec = { cat, val: d };
+        });
+        if (maxInc.cat) {
+          lines.push(`<div class="mom-row"><span>가장 많이 늘어난 지출</span><span class="expense-text">${maxInc.cat} (+${maxInc.val.toLocaleString()}원)</span></div>`);
+        }
+        if (maxDec.cat) {
+          lines.push(`<div class="mom-row"><span>가장 많이 줄어든 지출</span><span class="ok-text">${maxDec.cat} (${maxDec.val.toLocaleString()}원)</span></div>`);
+        }
       }
 
-      let prevExpense = 0;
-      const prevCats = {};
-      prevEntries.forEach(e => {
-        prevExpense += e.amount;
-        prevCats[e.category] = (prevCats[e.category] || 0) + e.amount;
-      });
+      // 2) 일평균 지출 & 월말 예상 지출
+      const [y, m] = month.split("-").map(Number);
+      const daysInMonth = new Date(y, m, 0).getDate();
+      const isCurrent = month === today.slice(0, 7);
+      const elapsedDays = isCurrent ? Math.max(1, Number(today.slice(8, 10))) : daysInMonth;
+      const dailyAvg = Math.round(expense / elapsedDays);
 
-      const diff = expense - prevExpense;
-      const pct = prevExpense > 0 ? Math.round((diff / prevExpense) * 100) : 0;
-      const diffCls = diff > 0 ? "expense-text" : "ok-text";
-      const diffSign = diff > 0 ? "+" : "";
-
-      const allCats = new Set([...Object.keys(catTotals), ...Object.keys(prevCats)]);
-      let maxInc = { cat: "", val: 0 };
-      let maxDec = { cat: "", val: 0 };
-      allCats.forEach(cat => {
-        const d = (catTotals[cat] || 0) - (prevCats[cat] || 0);
-        if (d > maxInc.val) maxInc = { cat, val: d };
-        if (d < maxDec.val) maxDec = { cat, val: d };
-      });
-
-      const lines = [
-        `<div class="mom-row">
-          <span>지난달(${prevMonth.slice(5)}월: ${prevExpense.toLocaleString()}원) 대비</span>
-          <strong class="${diffCls}">${diffSign}${diff.toLocaleString()}원 (${diffSign}${pct}%)</strong>
-        </div>`
-      ];
-
-      if (maxInc.cat) {
-        lines.push(`<div class="mom-row"><span>가장 많이 늘어난 지출</span><span class="expense-text">${maxInc.cat} (+${maxInc.val.toLocaleString()}원)</span></div>`);
+      lines.push(`
+        <div class="mom-row mom-divider">
+          <span>하루 평균 지출 (${elapsedDays}일 기준)</span>
+          <strong>${dailyAvg.toLocaleString()}원/일</strong>
+        </div>
+      `);
+      if (isCurrent && expense > 0) {
+        const projected = Math.round(dailyAvg * daysInMonth);
+        lines.push(`<div class="mom-row"><span>월말 예상 총지출 (${daysInMonth}일 기준)</span><strong>${projected.toLocaleString()}원</strong></div>`);
       }
-      if (maxDec.cat) {
-        lines.push(`<div class="mom-row"><span>가장 많이 줄어든 지출</span><span class="ok-text">${maxDec.cat} (${maxDec.val.toLocaleString()}원)</span></div>`);
+
+      // 3) 결제수단별 비율
+      const expenseRows = monthEntries.filter(e => e.type === "지출");
+      if (expense > 0 && expenseRows.length > 0) {
+        const payTotals = {};
+        expenseRows.forEach(e => {
+          const p = e.payment || "기타";
+          payTotals[p] = (payTotals[p] || 0) + e.amount;
+        });
+        const paySummary = Object.entries(payTotals)
+          .sort((a, b) => b[1] - a[1])
+          .map(([p, v]) => `${p} ${Math.round((v / expense) * 100)}%`)
+          .join(" · ");
+        lines.push(`<div class="mom-row mom-divider"><span>결제수단 비율</span><span style="color:var(--muted);">${paySummary}</span></div>`);
+
+        // 4) 큰 지출 TOP 3
+        const top3 = [...expenseRows].sort((a, b) => b.amount - a.amount).slice(0, 3);
+        lines.push(`
+          <div class="mom-divider">
+            <div style="font-weight:600; margin-bottom:2px;">이번 달 큰 지출 TOP ${top3.length}</div>
+            <div class="top3-list">
+              ${top3.map((e, i) => `
+                <div class="top3-item">
+                  <span>${i + 1}. ${e.date.slice(5)} ${e.item} (${e.category})</span>
+                  <strong class="expense-text">${e.amount.toLocaleString()}원</strong>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        `);
       }
 
       box.innerHTML = lines.join("");
@@ -1422,7 +1489,7 @@
         status.textContent = "목표 미설정";
       }
 
-      renderMoM(month, expense, catTotals);
+      renderReport(month, monthEntries, expense, catTotals);
       renderChart(catTotals, expense);
 
       const visible = monthEntries.filter(e => {
