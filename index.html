@@ -140,6 +140,59 @@
     .expense-text { color: var(--expense); }
     .ok-text { color: var(--ok); }
 
+    /* 즐겨찾기 빠른 입력 */
+    .fav-box {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+    }
+    .fav-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .fav-chips {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .fav-chip {
+      padding: 6px 10px;
+      font-size: 13px;
+      border-radius: 999px;
+      background: var(--btn-bg);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .fav-chip:hover { background: var(--btn-hover); }
+    .fav-edit-box {
+      display: none;
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+
+    /* 접기/펼치기 헤더 */
+    .collapse-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      user-select: none;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .collapse-arrow {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
     .budget-row {
       display: flex;
       justify-content: space-between;
@@ -314,7 +367,7 @@
     .item-meta { font-size: 12px; color: var(--muted); }
     .item-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 
-    .fixed-row { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .fixed-row { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
     .fixed-row button { flex: 1; min-width: 160px; }
     .fixed-panel { display: none; margin-bottom: 14px; }
 
@@ -489,58 +542,33 @@
       </div>
     </div>
 
+    <!-- 입력 폼 (최상단 배치 + 즐겨찾기 빠른 입력) -->
     <div class="card">
-      <div class="budget-row">
-        <div>
-          <span>월 목표 예산: </span>
-          <input type="number" id="budgetInput" placeholder="예: 3000000" style="width:140px; padding:5px 8px;" onchange="saveBudget()" />
+      <div class="fav-box">
+        <div class="fav-header">
+          <span>⚡ 1초 빠른 입력</span>
+          <button type="button" class="btn-sm" onclick="toggleFavEdit()">⚙️ 편집</button>
         </div>
-        <span id="budgetStatus" style="color:var(--muted);">목표 미설정</span>
+        <div class="fav-chips" id="favChips"></div>
+        <div class="fav-edit-box" id="favEditBox">
+          <div style="font-size:12px; font-weight:600; margin-bottom:6px;">새 즐겨찾기 버튼 추가</div>
+          <div class="grid-2">
+            <select id="favCat"></select>
+            <select id="favPay">
+              <option value="하나카드">하나카드</option>
+              <option value="계좌이체">계좌이체</option>
+              <option value="현금">현금</option>
+              <option value="카카오페이">카카오페이</option>
+              <option value="기타">기타</option>
+            </select>
+            <input type="text" id="favItem" placeholder="이름 (예: 🥐 빵)" />
+            <input type="number" id="favAmount" placeholder="금액 (예: 5000)" />
+          </div>
+          <button type="button" class="btn-primary btn-sm" style="width:100%; margin-bottom:8px;" onclick="addFavorite()">즐겨찾기 추가</button>
+          <ul id="favEditList"></ul>
+        </div>
       </div>
-      <div class="progress-track">
-        <div class="progress-fill" id="budgetBar"></div>
-      </div>
-    </div>
 
-    <!-- 상세 소비 분석 리포트 -->
-    <div class="card">
-      <div style="font-size:14px; font-weight:600; margin-bottom:8px;">📊 소비 분석 리포트</div>
-      <div class="mom-grid" id="momReport"></div>
-    </div>
-
-    <div class="card">
-      <div style="font-size:14px; font-weight:600; margin-bottom:10px;">카테고리별 지출 비율</div>
-      <div class="chart-wrap">
-        <div class="donut" id="donutChart"><div class="donut-hole"></div></div>
-        <div class="legend" id="chartLegend"></div>
-      </div>
-    </div>
-
-    <div class="fixed-row">
-      <button onclick="applyFixedExpenses()">이번 달 고정 지출 자동 입력</button>
-      <button onclick="toggleFixedPanel()">고정 지출 목록 설정</button>
-    </div>
-
-    <div class="card fixed-panel" id="fixedPanel">
-      <div style="font-size:14px; font-weight:600; margin-bottom:8px;">고정 지출 관리</div>
-      <div class="grid-2">
-        <select id="fixCat"></select>
-        <select id="fixPay">
-          <option value="하나카드">하나카드</option>
-          <option value="계좌이체">계좌이체</option>
-          <option value="현금">현금</option>
-          <option value="카카오페이">카카오페이</option>
-          <option value="기타">기타</option>
-        </select>
-        <input type="number" id="fixAmount" placeholder="금액" />
-        <input type="text" id="fixItem" placeholder="설명 (예: 통신비)" />
-      </div>
-      <button class="btn-primary" style="width:100%; margin-bottom:10px;" onclick="addFixedExpense()">고정 지출 추가</button>
-      <ul id="fixedList"></ul>
-    </div>
-
-    <!-- 입력 폼 -->
-    <div class="card">
       <div class="ai-bar">
         <label class="btn-ai" id="aiReceiptLabel">
           <span id="aiReceiptText">📸 영수증 / 스크린샷 AI 자동 입력 (최대 10장)</span>
@@ -583,6 +611,67 @@
       <div style="display:flex; gap:8px;">
         <button class="btn-primary" id="submitBtn" style="flex:1;" onclick="submitEntry()">추가</button>
         <button id="cancelEditBtn" style="display:none;" onclick="cancelEdit()">취소</button>
+      </div>
+    </div>
+
+    <div class="fixed-row">
+      <button onclick="applyFixedExpenses()">이번 달 고정 지출 자동 입력</button>
+      <button onclick="toggleFixedPanel()">고정 지출 목록 설정</button>
+    </div>
+
+    <div class="card fixed-panel" id="fixedPanel">
+      <div style="font-size:14px; font-weight:600; margin-bottom:8px;">고정 지출 관리</div>
+      <div class="grid-2">
+        <select id="fixCat"></select>
+        <select id="fixPay">
+          <option value="하나카드">하나카드</option>
+          <option value="계좌이체">계좌이체</option>
+          <option value="현금">현금</option>
+          <option value="카카오페이">카카오페이</option>
+          <option value="기타">기타</option>
+        </select>
+        <input type="number" id="fixAmount" placeholder="금액" />
+        <input type="text" id="fixItem" placeholder="설명 (예: 통신비)" />
+      </div>
+      <button class="btn-primary" style="width:100%; margin-bottom:10px;" onclick="addFixedExpense()">고정 지출 추가</button>
+      <ul id="fixedList"></ul>
+    </div>
+
+    <div class="card">
+      <div class="budget-row">
+        <div>
+          <span>월 목표 예산: </span>
+          <input type="number" id="budgetInput" placeholder="예: 3000000" style="width:140px; padding:5px 8px;" onchange="saveBudget()" />
+        </div>
+        <span id="budgetStatus" style="color:var(--muted);">목표 미설정</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="budgetBar"></div>
+      </div>
+    </div>
+
+    <!-- 상세 소비 분석 리포트 (접기/펼치기) -->
+    <div class="card">
+      <div class="collapse-head" onclick="toggleSection('momBody', 'momArrow')">
+        <span>📊 소비 분석 리포트</span>
+        <span class="collapse-arrow" id="momArrow">▶ 펼치기</span>
+      </div>
+      <div id="momBody" style="display:none; margin-top:10px;">
+        <div class="mom-grid" id="momReport"></div>
+      </div>
+    </div>
+
+    <!-- 카테고리별 지출 비율 차트 (접기/펼치기) -->
+    <div class="card">
+      <div class="collapse-head" onclick="toggleSection('chartBody', 'chartArrow')">
+        <span>📈 카테고리별 지출 비율</span>
+        <span class="collapse-arrow" id="chartArrow">▶ 펼치기</span>
+      </div>
+      <div id="chartBody" style="display:none; margin-top:10px;">
+        <div class="chart-wrap">
+          <div class="donut" id="donutChart"><div class="donut-hole"></div></div>
+          <div class="legend" id="chartLegend"></div>
+        </div>
       </div>
     </div>
 
@@ -662,6 +751,11 @@
     const PAYMENTS = ["하나카드", "계좌이체", "현금", "카카오페이", "기타"];
     const COLORS = ["#2563eb", "#dc2626", "#16a34a", "#d97706", "#7c3aed", "#0891b2", "#db2777", "#6b7280"];
     const GEMINI_MODEL = "gemini-3.8-flash";
+    const DEFAULT_FAVORITES = [
+      { id: 1, category: "음식", payment: "하나카드", item: "🍱 점심", amount: 10000 },
+      { id: 2, category: "음식", payment: "하나카드", item: "☕ 커피", amount: 4500 },
+      { id: 3, category: "교통", payment: "하나카드", item: "🚌 교통비", amount: 1500 }
+    ];
 
     function normalizeDate(str) {
       const s = String(str || "").trim();
@@ -678,6 +772,9 @@
     localStorage.setItem("expenses", JSON.stringify(entries));
 
     let fixedExpenses = JSON.parse(localStorage.getItem("fixedExpenses") || "[]");
+    let favorites = localStorage.getItem("quickFavorites") === null
+      ? DEFAULT_FAVORITES
+      : JSON.parse(localStorage.getItem("quickFavorites"));
     let monthlyBudget = Number(localStorage.getItem("monthlyBudget") || 0);
     let editingId = null;
 
@@ -693,6 +790,78 @@
 
     const savedKey = localStorage.getItem("geminiApiKey") || "";
     if (savedKey) document.getElementById("apiKeyInput").value = savedKey;
+
+    function toggleSection(bodyId, arrowId) {
+      const body = document.getElementById(bodyId);
+      const arrow = document.getElementById(arrowId);
+      const isHidden = body.style.display === "none";
+      body.style.display = isHidden ? "block" : "none";
+      arrow.textContent = isHidden ? "▼ 접기" : "▶ 펼치기";
+    }
+
+    // === 1초 빠른 입력 (즐겨찾기) ===
+    function renderFavorites() {
+      const chips = document.getElementById("favChips");
+      const editList = document.getElementById("favEditList");
+
+      if (favorites.length === 0) {
+        chips.innerHTML = `<span style="font-size:12px; color:var(--muted);">[⚙️ 편집]에서 자주 쓰는 지출을 추가해 보세요.</span>`;
+      } else {
+        chips.innerHTML = favorites.map(f => `
+          <button type="button" class="fav-chip" onclick="addQuickEntry(${f.id})">
+            ${f.item} (${f.amount.toLocaleString()}원)
+          </button>
+        `).join("");
+      }
+
+      editList.innerHTML = favorites.map(f => `
+        <li style="padding:6px 2px; font-size:13px;">
+          <span>${f.item} · ${f.category} (${f.amount.toLocaleString()}원)</span>
+          <button type="button" class="btn-sm btn-del" onclick="deleteFavorite(${f.id})">삭제</button>
+        </li>
+      `).join("");
+    }
+
+    function toggleFavEdit() {
+      const box = document.getElementById("favEditBox");
+      box.style.display = box.style.display === "block" ? "none" : "block";
+    }
+
+    function addFavorite() {
+      const category = document.getElementById("favCat").value;
+      const payment = document.getElementById("favPay").value;
+      const item = document.getElementById("favItem").value.trim();
+      const amount = Number(document.getElementById("favAmount").value);
+      if (!item || amount <= 0) return alert("이름과 금액을 입력해 주세요.");
+      favorites.push({ id: Date.now(), category, payment, item, amount });
+      localStorage.setItem("quickFavorites", JSON.stringify(favorites));
+      document.getElementById("favItem").value = "";
+      document.getElementById("favAmount").value = "";
+      renderFavorites();
+    }
+
+    function deleteFavorite(id) {
+      favorites = favorites.filter(f => f.id !== id);
+      localStorage.setItem("quickFavorites", JSON.stringify(favorites));
+      renderFavorites();
+    }
+
+    function addQuickEntry(id) {
+      const f = favorites.find(x => x.id === id);
+      if (!f) return;
+      entries.push({
+        id: Date.now(),
+        date: today,
+        type: "지출",
+        category: f.category,
+        payment: f.payment,
+        item: f.item.replace(/^[^\w가-힣]+/, "").trim() || f.item,
+        amount: f.amount
+      });
+      saveEntries();
+      render();
+      showAiStatus(`⚡ [${f.item} ${f.amount.toLocaleString()}원] 오늘 날짜로 바로 입력되었습니다!`);
+    }
 
     // === 앱 잠금 (PIN) ===
     function updatePinUI() {
@@ -780,14 +949,16 @@
 
     function initCategoryDropdowns() {
       updateCategories();
-      document.getElementById("fixCat").innerHTML = CATEGORIES["지출"]
-        .map(c => `<option value="${c}">${c}</option>`).join("");
+      const expOpts = CATEGORIES["지출"].map(c => `<option value="${c}">${c}</option>`).join("");
+      document.getElementById("fixCat").innerHTML = expOpts;
+      document.getElementById("favCat").innerHTML = expOpts;
       const allCats = [...new Set([...CATEGORIES["지출"], ...CATEGORIES["수입"]])];
       document.getElementById("catFilter").innerHTML =
         `<option value="">전체 카테고리</option>` +
         allCats.map(c => `<option value="${c}">${c}</option>`).join("");
     }
     initCategoryDropdowns();
+    renderFavorites();
 
     // === 클라우드 동기화 & 데이터 정리 ===
     let sbClient = null;
@@ -1034,7 +1205,6 @@
       const box = document.getElementById("momReport");
       const lines = [];
 
-      // 1) 전월 대비 증감
       const prevMonth = getPrevMonth(month);
       const prevEntries = entries.filter(e => e.date.startsWith(prevMonth) && e.type === "지출");
       if (prevEntries.length === 0) {
@@ -1075,7 +1245,6 @@
         }
       }
 
-      // 2) 일평균 지출 & 월말 예상 지출
       const [y, m] = month.split("-").map(Number);
       const daysInMonth = new Date(y, m, 0).getDate();
       const isCurrent = month === today.slice(0, 7);
@@ -1093,7 +1262,6 @@
         lines.push(`<div class="mom-row"><span>월말 예상 총지출 (${daysInMonth}일 기준)</span><strong>${projected.toLocaleString()}원</strong></div>`);
       }
 
-      // 3) 결제수단별 비율
       const expenseRows = monthEntries.filter(e => e.type === "지출");
       if (expense > 0 && expenseRows.length > 0) {
         const payTotals = {};
@@ -1107,7 +1275,6 @@
           .join(" · ");
         lines.push(`<div class="mom-row mom-divider"><span>결제수단 비율</span><span style="color:var(--muted);">${paySummary}</span></div>`);
 
-        // 4) 큰 지출 TOP 3
         const top3 = [...expenseRows].sort((a, b) => b.amount - a.amount).slice(0, 3);
         lines.push(`
           <div class="mom-divider">
