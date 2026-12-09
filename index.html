@@ -328,7 +328,7 @@
     </div>
   </div>
 
-  <!-- 클라우드 동기화 설정 패널 -->
+  <!-- 클라우드 동기화 및 데이터 관리 패널 -->
   <div class="card sync-panel" id="syncPanel">
     <div style="font-size:14px; font-weight:600; margin-bottom:8px;">☁️ PC ↔ 휴대폰 실시간 동기화 (Supabase)</div>
     <div class="sync-row">
@@ -352,6 +352,10 @@
         <button class="btn-sm" onclick="pullFromCloud(false)">클라우드에서 다시 불러오기</button>
         <button class="btn-sm btn-del" onclick="cloudSignOut()">로그아웃</button>
       </div>
+    </div>
+    <div class="sync-actions" style="border-top:1px solid var(--border); padding-top:8px; margin-top:10px;">
+      <button class="btn-sm" onclick="dedupeEntries()">🧹 중복 내역 정리</button>
+      <button class="btn-sm btn-del" onclick="resetAllEntries()">🗑️ 전체 데이터 초기화</button>
     </div>
     <div id="syncMsg" style="font-size:12px; color:var(--muted); margin-top:8px;"></div>
   </div>
@@ -612,7 +616,7 @@
     }
     initCategoryDropdowns();
 
-    // === 클라우드 동기화 (Step 11: Supabase) ===
+    // === 클라우드 동기화 & 데이터 정리 ===
     let sbClient = null;
     let cloudUser = null;
     let realtimeChannel = null;
@@ -691,9 +695,7 @@
       if (!client) return;
       const email = document.getElementById("sbEmail").value.trim();
       const password = document.getElementById("sbPassword").value;
-      if (!email || !password) {
-        return setSyncMsg("이메일과 비밀번호를 입력해 주세요.", true);
-      }
+      if (!email || !password) return setSyncMsg("이메일과 비밀번호를 입력해 주세요.", true);
       setSyncMsg("로그인 중...");
       const { data, error } = await client.auth.signInWithPassword({ email, password });
       if (error) return setSyncMsg(`로그인 실패: ${error.message}`, true);
@@ -816,6 +818,31 @@
       }
     }
 
+    function dedupeEntries() {
+      const seen = new Set();
+      const before = entries.length;
+      entries = entries.filter(e => {
+        const key = `${e.date}|${e.type}|${e.category}|${e.item}|${e.amount}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      const removed = before - entries.length;
+      saveEntries();
+      render();
+      if (document.getElementById("annualView").style.display === "block") renderAnnual();
+      alert(`중복 내역 ${removed}건을 정리했습니다. (남은 내역: ${entries.length}건)`);
+    }
+
+    function resetAllEntries() {
+      if (!confirm("현재 기기와 클라우드의 모든 거래 내역을 비울까요?\n(비운 뒤 CSV 불러오기로 다시 올릴 수 있습니다)")) return;
+      entries = [];
+      saveEntries();
+      render();
+      if (document.getElementById("annualView").style.display === "block") renderAnnual();
+      setSyncMsg("모든 거래 내역을 초기화했습니다. 이제 [CSV 불러오기]를 1번만 실행해 주세요.");
+    }
+
     function saveBudget() {
       monthlyBudget = Number(document.getElementById("budgetInput").value) || 0;
       localStorage.setItem("monthlyBudget", monthlyBudget);
@@ -823,7 +850,7 @@
       pushToCloud(false);
     }
 
-    // === AI 영수증/스크린샷 인식 (Step 10) ===
+    // === AI 영수증/스크린샷 인식 ===
     function toggleApiKeyBox(forceOpen) {
       const box = document.getElementById("apiKeyBox");
       box.style.display = typeof forceOpen === "boolean"
@@ -1241,6 +1268,25 @@
       a.click();
     }
 
+    function parseCSVLine(line) {
+      const res = [];
+      let cur = "", inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+          else inQuotes = !inQuotes;
+        } else if (ch === "," && !inQuotes) {
+          res.push(cur.trim());
+          cur = "";
+        } else {
+          cur += ch;
+        }
+      }
+      res.push(cur.trim());
+      return res;
+    }
+
     function importCSV(event) {
       const file = event.target.files[0];
       if (!file) return;
@@ -1250,15 +1296,16 @@
         let added = 0, skipped = 0;
 
         for (let i = 1; i < lines.length; i++) {
-          const cols = lines[i].match(/(".*?"|[^,]+)(?=\s*,|\s*$)/g);
-          if (!cols || cols.length < 6) continue;
-          const clean = s => s.replace(/^"|"$/g, "").replace(/""/g, '"').trim();
-          const date = normalizeDate(clean(cols[0]));
-          const type = clean(cols[1]);
-          const category = clean(cols[2]);
-          const payment = clean(cols[3]);
-          const item = clean(cols[4]);
-          const amount = Number(clean(cols[5]).replace(/[^0-9.-]/g, ""));
+          const cols = parseCSVLine(lines[i]);
+          if (cols.length < 6) continue;
+          const date = normalizeDate(cols[0]);
+          const category = cols[2];
+          const type = cols[1] === "수입" || (cols[1] !== "지출" && CATEGORIES["수입"].includes(category))
+            ? "수입"
+            : "지출";
+          const payment = cols[3] || "기타";
+          const item = cols[4] || category;
+          const amount = Number(String(cols[5]).replace(/[^0-9.-]/g, ""));
           if (!date || isNaN(amount) || amount <= 0) continue;
 
           const exists = entries.some(ex =>
@@ -1273,6 +1320,7 @@
 
         saveEntries();
         render();
+        if (document.getElementById("annualView").style.display === "block") renderAnnual();
         alert(`${added}건 불러오기 완료! (중복 ${skipped}건 건너뜀)`);
         event.target.value = "";
       };
