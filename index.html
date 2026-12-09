@@ -868,7 +868,7 @@
       pushToCloud(false);
     }
 
-    // === AI 영수증/스크린샷 인식 ===
+    // === AI 영수증/스크린샷 인식 (자동 압축 포함) ===
     function toggleApiKeyBox(forceOpen) {
       const box = document.getElementById("apiKeyBox");
       box.style.display = typeof forceOpen === "boolean"
@@ -907,16 +907,34 @@
       return true;
     }
 
-    function readFileAsBase64(file) {
+    function compressImage(file, maxSize = 1024, quality = 0.8) {
       return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => {
-          const [header, base64] = reader.result.split(",");
-          const mimeType = (header.match(/data:(.*?);/) || [])[1] || file.type || "image/jpeg";
-          resolve({ mimeType, base64 });
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          let { width, height } = img;
+          if (width > maxSize || height > maxSize) {
+            if (width >= height) {
+              height = Math.round((height * maxSize) / width);
+              width = maxSize;
+            } else {
+              width = Math.round((width * maxSize) / height);
+              height = maxSize;
+            }
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          canvas.getContext("2d").drawImage(img, 0, 0, width, height);
+          const dataUrl = canvas.toDataURL("image/jpeg", quality);
+          resolve({ mimeType: "image/jpeg", base64: dataUrl.split(",")[1] });
         };
-        reader.onerror = () => reject(new Error("이미지를 읽지 못했습니다."));
-        reader.readAsDataURL(file);
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          reject(new Error("이미지를 불러오지 못했습니다."));
+        };
+        img.src = url;
       });
     }
 
@@ -930,11 +948,11 @@
       const inputEl = document.getElementById("receiptInput");
       inputEl.disabled = true;
       textEl.textContent = "⏳ AI가 영수증을 읽는 중...";
-      showAiStatus("이미지를 분석하고 있습니다...");
+      showAiStatus("사진 크기를 최적화하고 분석 중입니다...");
 
       try {
         if (editingId) cancelEdit();
-        const { mimeType, base64 } = await readFileAsBase64(file);
+        const { mimeType, base64 } = await compressImage(file);
         const prompt = [
           "당신은 한국어 가계부 입력 도우미입니다.",
           "첨부된 영수증 사진 또는 카드/계좌 결제 알림 스크린샷에서 거래 내역 1건을 추출해 JSON으로만 답하세요.",
