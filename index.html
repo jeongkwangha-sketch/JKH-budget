@@ -95,7 +95,7 @@
       padding: 16px;
       margin-bottom: 14px;
     }
-    .sync-panel { display: none; }
+    .sync-panel, .pin-panel { display: none; }
     .sync-row {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -138,6 +138,7 @@
     .sum-val { font-size: 16px; font-weight: 700; }
     .income-text { color: var(--income); }
     .expense-text { color: var(--expense); }
+    .ok-text { color: var(--ok); }
 
     .budget-row {
       display: flex;
@@ -160,6 +161,20 @@
       width: 0%;
       background: var(--ok);
       transition: width 0.25s, background 0.25s;
+    }
+
+    .mom-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 13px;
+    }
+    .mom-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
     .chart-wrap { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
@@ -250,7 +265,7 @@
       flex-wrap: wrap;
       align-items: center;
     }
-    .ai-bar .btn-ai { flex: 1; min-width: 200px; }
+    .ai-bar .btn-ai { flex: 1; min-width: 220px; }
     .ai-status { font-size: 12px; margin-bottom: 8px; color: var(--ai); display: none; }
     .ai-key-box {
       background: var(--bg);
@@ -319,6 +334,33 @@
     th:first-child, td:first-child { text-align: left; }
     th { color: var(--muted); font-weight: 600; }
 
+    .lock-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      z-index: 9999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .lock-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      width: 100%;
+      max-width: 320px;
+      text-align: center;
+    }
+    .lock-input {
+      width: 100%;
+      text-align: center;
+      font-size: 24px;
+      letter-spacing: 10px;
+      margin: 14px 0 10px;
+    }
+
     @media (max-width: 520px) {
       .summary { grid-template-columns: 1fr; }
       .summary-4 { grid-template-columns: 1fr 1fr; }
@@ -330,6 +372,18 @@
   </style>
 </head>
 <body>
+  <!-- 앱 잠금 오버레이 -->
+  <div class="lock-overlay" id="lockOverlay">
+    <div class="lock-box">
+      <div style="font-size:28px; margin-bottom:6px;">🔒</div>
+      <div style="font-size:18px; font-weight:700;">나만의 가계부</div>
+      <div style="font-size:13px; color:var(--muted); margin-top:4px;">4자리 PIN을 입력하세요</div>
+      <input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" class="lock-input" id="unlockInput" placeholder="••••" oninput="handleUnlockInput()" onkeydown="if(event.key==='Enter') unlockApp()" />
+      <button class="btn-primary" style="width:100%;" onclick="unlockApp()">잠금 해제</button>
+      <div id="unlockErr" style="font-size:12px; color:var(--expense); margin-top:8px;"></div>
+    </div>
+  </div>
+
   <div class="top-bar">
     <div class="title-wrap">
       <h2>나만의 가계부</h2>
@@ -340,8 +394,22 @@
       <button onclick="exportCSV()">CSV 내보내기</button>
       <button onclick="document.getElementById('csvInput').click()">CSV 불러오기</button>
       <input type="file" id="csvInput" accept=".csv" style="display:none" onchange="importCSV(event)" />
+      <button id="pinBtn" onclick="togglePinPanel()">🔓 잠금</button>
       <button id="darkBtn" onclick="toggleDark()">🌙</button>
     </div>
+  </div>
+
+  <!-- 앱 잠금(PIN) 설정 패널 -->
+  <div class="card pin-panel" id="pinPanel">
+    <div style="font-size:14px; font-weight:600; margin-bottom:8px;">🔒 앱 잠금 (4자리 숫자 PIN)</div>
+    <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">이 기기에서 가계부를 열 때 4자리 PIN으로 잠급니다.</div>
+    <div class="sync-actions">
+      <input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" id="newPinInput" placeholder="4자리 숫자 입력" style="width:150px;" />
+      <button class="btn-primary btn-sm" onclick="savePin()">PIN 저장</button>
+      <button class="btn-sm" id="lockNowBtn" style="display:none;" onclick="lockNow()">지금 화면 잠그기</button>
+      <button class="btn-sm btn-del" id="removePinBtn" style="display:none;" onclick="removePin()">잠금 끄기</button>
+    </div>
+    <div id="pinMsg" style="font-size:12px; color:var(--muted); margin-top:8px;"></div>
   </div>
 
   <!-- 클라우드 동기화 및 데이터 관리 패널 -->
@@ -416,6 +484,12 @@
       </div>
     </div>
 
+    <!-- 전월 대비 소비 리포트 -->
+    <div class="card">
+      <div style="font-size:14px; font-weight:600; margin-bottom:8px;">📊 전월 대비 소비 리포트</div>
+      <div class="mom-grid" id="momReport"></div>
+    </div>
+
     <div class="card">
       <div style="font-size:14px; font-weight:600; margin-bottom:10px;">카테고리별 지출 비율</div>
       <div class="chart-wrap">
@@ -451,8 +525,8 @@
     <div class="card">
       <div class="ai-bar">
         <label class="btn-ai" id="aiReceiptLabel">
-          <span id="aiReceiptText">📸 영수증 / 스크린샷 AI 자동 입력</span>
-          <input type="file" id="receiptInput" accept="image/*" onclick="return checkApiKeyBeforePick(event)" onchange="analyzeReceipt(event)" />
+          <span id="aiReceiptText">📸 영수증 / 스크린샷 AI 자동 입력 (최대 10장)</span>
+          <input type="file" id="receiptInput" accept="image/*" multiple onclick="return checkApiKeyBeforePick(event)" onchange="analyzeReceipt(event)" />
         </label>
         <button type="button" onclick="toggleApiKeyBox()">🔑 AI 키 설정</button>
       </div>
@@ -601,6 +675,69 @@
 
     const savedKey = localStorage.getItem("geminiApiKey") || "";
     if (savedKey) document.getElementById("apiKeyInput").value = savedKey;
+
+    // === 앱 잠금 (PIN) ===
+    function updatePinUI() {
+      const hasPin = Boolean(localStorage.getItem("appPin"));
+      document.getElementById("pinBtn").textContent = hasPin ? "🔒 잠금" : "🔓 잠금";
+      document.getElementById("lockNowBtn").style.display = hasPin ? "inline-block" : "none";
+      document.getElementById("removePinBtn").style.display = hasPin ? "inline-block" : "none";
+    }
+
+    function togglePinPanel() {
+      const p = document.getElementById("pinPanel");
+      p.style.display = p.style.display === "block" ? "none" : "block";
+      document.getElementById("pinMsg").textContent = "";
+    }
+
+    function savePin() {
+      const pin = document.getElementById("newPinInput").value.trim();
+      if (!/^\d{4}$/.test(pin)) {
+        document.getElementById("pinMsg").textContent = "정확히 4자리 숫자를 입력해 주세요.";
+        return;
+      }
+      localStorage.setItem("appPin", pin);
+      document.getElementById("newPinInput").value = "";
+      updatePinUI();
+      document.getElementById("pinMsg").textContent = "✅ PIN이 저장되었습니다. 다음 실행부터 잠금 화면이 뜹니다.";
+    }
+
+    function removePin() {
+      localStorage.removeItem("appPin");
+      updatePinUI();
+      document.getElementById("pinMsg").textContent = "앱 잠금이 해제되었습니다.";
+    }
+
+    function lockNow() {
+      if (!localStorage.getItem("appPin")) return;
+      document.getElementById("pinPanel").style.display = "none";
+      document.getElementById("unlockInput").value = "";
+      document.getElementById("unlockErr").textContent = "";
+      document.getElementById("lockOverlay").style.display = "flex";
+      document.getElementById("unlockInput").focus();
+    }
+
+    function handleUnlockInput() {
+      const val = document.getElementById("unlockInput").value;
+      if (val.length === 4) unlockApp();
+    }
+
+    function unlockApp() {
+      const savedPin = localStorage.getItem("appPin");
+      const input = document.getElementById("unlockInput");
+      if (!savedPin || input.value === savedPin) {
+        document.getElementById("lockOverlay").style.display = "none";
+        input.value = "";
+        document.getElementById("unlockErr").textContent = "";
+      } else {
+        document.getElementById("unlockErr").textContent = "PIN이 일치하지 않습니다.";
+        input.value = "";
+        input.focus();
+      }
+    }
+
+    updatePinUI();
+    if (localStorage.getItem("appPin")) lockNow();
 
     function toggleDark() {
       const isDark = document.body.classList.toggle("dark");
@@ -868,7 +1005,62 @@
       pushToCloud(false);
     }
 
-    // === AI 영수증/스크린샷 인식 (자동 압축 포함) ===
+    // === 전월 대비 소비 리포트 ===
+    function getPrevMonth(ym) {
+      const [y, m] = ym.split("-").map(Number);
+      if (m === 1) return `${y - 1}-12`;
+      return `${y}-${String(m - 1).padStart(2, "0")}`;
+    }
+
+    function renderMoM(month, expense, catTotals) {
+      const box = document.getElementById("momReport");
+      const prevMonth = getPrevMonth(month);
+      const prevEntries = entries.filter(e => e.date.startsWith(prevMonth) && e.type === "지출");
+
+      if (prevEntries.length === 0) {
+        box.innerHTML = `<div style="color:var(--muted);">지난달(${prevMonth.slice(5)}월) 지출 기록이 없어 비교할 수 없습니다.</div>`;
+        return;
+      }
+
+      let prevExpense = 0;
+      const prevCats = {};
+      prevEntries.forEach(e => {
+        prevExpense += e.amount;
+        prevCats[e.category] = (prevCats[e.category] || 0) + e.amount;
+      });
+
+      const diff = expense - prevExpense;
+      const pct = prevExpense > 0 ? Math.round((diff / prevExpense) * 100) : 0;
+      const diffCls = diff > 0 ? "expense-text" : "ok-text";
+      const diffSign = diff > 0 ? "+" : "";
+
+      const allCats = new Set([...Object.keys(catTotals), ...Object.keys(prevCats)]);
+      let maxInc = { cat: "", val: 0 };
+      let maxDec = { cat: "", val: 0 };
+      allCats.forEach(cat => {
+        const d = (catTotals[cat] || 0) - (prevCats[cat] || 0);
+        if (d > maxInc.val) maxInc = { cat, val: d };
+        if (d < maxDec.val) maxDec = { cat, val: d };
+      });
+
+      const lines = [
+        `<div class="mom-row">
+          <span>지난달(${prevMonth.slice(5)}월: ${prevExpense.toLocaleString()}원) 대비</span>
+          <strong class="${diffCls}">${diffSign}${diff.toLocaleString()}원 (${diffSign}${pct}%)</strong>
+        </div>`
+      ];
+
+      if (maxInc.cat) {
+        lines.push(`<div class="mom-row"><span>가장 많이 늘어난 지출</span><span class="expense-text">${maxInc.cat} (+${maxInc.val.toLocaleString()}원)</span></div>`);
+      }
+      if (maxDec.cat) {
+        lines.push(`<div class="mom-row"><span>가장 많이 줄어든 지출</span><span class="ok-text">${maxDec.cat} (${maxDec.val.toLocaleString()}원)</span></div>`);
+      }
+
+      box.innerHTML = lines.join("");
+    }
+
+    // === AI 영수증/스크린샷 일괄 인식 (최대 10장, 고속 처리) ===
     function toggleApiKeyBox(forceOpen) {
       const box = document.getElementById("apiKeyBox");
       box.style.display = typeof forceOpen === "boolean"
@@ -907,7 +1099,7 @@
       return true;
     }
 
-    function compressImage(file, maxSize = 1024, quality = 0.8) {
+    function compressImage(file, maxSize = 800, quality = 0.7) {
       return new Promise((resolve, reject) => {
         const img = new Image();
         const url = URL.createObjectURL(file);
@@ -939,30 +1131,40 @@
     }
 
     async function analyzeReceipt(event) {
-      const file = event.target.files[0];
-      if (!file) return;
+      const files = Array.from(event.target.files || []);
+      if (files.length === 0) return;
       const apiKey = localStorage.getItem("geminiApiKey");
       if (!apiKey) return;
+
+      const selected = files.slice(0, 10);
+      if (files.length > 10) {
+        alert("한 번에 최대 10장까지 처리할 수 있어 앞의 10장만 분석합니다.");
+      }
 
       const textEl = document.getElementById("aiReceiptText");
       const inputEl = document.getElementById("receiptInput");
       inputEl.disabled = true;
-      textEl.textContent = "⏳ AI가 영수증을 읽는 중...";
-      showAiStatus("사진 크기를 최적화하고 분석 중입니다...");
+      textEl.textContent = `⏳ 영수증 ${selected.length}장 읽는 중...`;
+      showAiStatus(`사진 ${selected.length}장을 압축하고 AI로 빠르게 분석 중입니다...`);
 
       try {
         if (editingId) cancelEdit();
-        const { mimeType, base64 } = await compressImage(file);
+        const images = await Promise.all(selected.map(f => compressImage(f, 800, 0.7)));
         const prompt = [
           "당신은 한국어 가계부 입력 도우미입니다.",
-          "첨부된 영수증 사진 또는 카드/계좌 결제 알림 스크린샷에서 거래 내역 1건을 추출해 JSON으로만 답하세요.",
+          `첨부된 ${images.length}장의 영수증 사진 또는 결제 알림 스크린샷에서 각 이미지당 1건씩(총 ${images.length}건) 거래 내역을 추출해 JSON 배열로만 답하세요.`,
           `오늘 날짜는 ${today} 입니다. 연도나 날짜가 안 보이면 오늘 날짜를 사용하세요.`,
           `지출 카테고리 후보: ${CATEGORIES["지출"].join(", ")}`,
           `수입 카테고리 후보: ${CATEGORIES["수입"].join(", ")}`,
           `결제수단 후보: ${PAYMENTS.join(", ")}`,
-          "반드시 아래 JSON 형식으로만 반환하세요:",
-          '{"date":"YYYY-MM-DD","type":"지출 또는 수입","category":"후보 중 가장 적절한 1개","payment":"결제수단 후보 중 1개(불확실하면 기타)","amount":정수금액,"item":"가맹점명 또는 짧은 내역 설명"}'
+          "반드시 아래 JSON 배열 형식으로만 반환하세요:",
+          '[{"date":"YYYY-MM-DD","type":"지출 또는 수입","category":"후보 중 가장 적절한 1개","payment":"결제수단 후보 중 1개(불확실하면 기타)","amount":정수금액,"item":"가맹점명 또는 짧은 내역 설명"}]'
         ].join("\n");
+
+        const parts = [{ text: prompt }];
+        images.forEach(img => {
+          parts.push({ inlineData: { mimeType: img.mimeType, data: img.base64 } });
+        });
 
         const res = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
@@ -970,8 +1172,12 @@
             method: "POST",
             headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
             body: JSON.stringify({
-              contents: [{ parts: [{ text: prompt }, { inlineData: { mimeType, data: base64 } }] }],
-              generationConfig: { responseMimeType: "application/json", temperature: 0.1 }
+              contents: [{ parts }],
+              generationConfig: {
+                responseMimeType: "application/json",
+                temperature: 0.1,
+                thinkingConfig: { thinkingLevel: "low" }
+              }
             })
           }
         );
@@ -979,25 +1185,38 @@
         const data = await res.json();
         if (!res.ok) throw new Error(data.error?.message || `API 오류 (${res.status})`);
 
-        const parsed = JSON.parse(data.candidates?.[0]?.content?.parts?.[0]?.text || "");
-        const parsedType = parsed.type === "수입" ? "수입" : "지출";
-        document.getElementById("type").value = parsedType;
-        updateCategories();
+        const raw = JSON.parse(data.candidates?.[0]?.content?.parts?.[0]?.text || "[]");
+        const list = Array.isArray(raw) ? raw : [raw];
+        let added = 0;
 
-        const validCats = CATEGORIES[parsedType];
-        const fallbackCat = parsedType === "지출" ? "기타" : "부수입/기타";
-        document.getElementById("category").value = validCats.includes(parsed.category) ? parsed.category : fallbackCat;
-        document.getElementById("payment").value = PAYMENTS.includes(parsed.payment) ? parsed.payment : "기타";
-        document.getElementById("date").value = normalizeDate(parsed.date) || today;
-        document.getElementById("amount").value = Math.round(Number(parsed.amount) || 0) || "";
-        document.getElementById("item").value = String(parsed.item || "").trim();
+        list.forEach((parsed, idx) => {
+          const amount = Math.round(Number(parsed.amount) || 0);
+          if (amount <= 0) return;
+          const type = parsed.type === "수입" ? "수입" : "지출";
+          const validCats = CATEGORIES[type];
+          const fallbackCat = type === "지출" ? "기타" : "부수입/기타";
+          const category = validCats.includes(parsed.category) ? parsed.category : fallbackCat;
+          const payment = PAYMENTS.includes(parsed.payment) ? parsed.payment : "기타";
+          const date = normalizeDate(parsed.date) || today;
+          const item = String(parsed.item || "").trim() || category;
 
-        showAiStatus("✅ AI가 내용을 채웠습니다. 확인 후 [추가] 버튼을 눌러주세요!");
+          entries.push({
+            id: Date.now() + idx + Math.random(),
+            date, type, category, payment, item, amount
+          });
+          added++;
+        });
+
+        if (added === 0) throw new Error("인식된 금액이 없습니다. 더 선명한 사진으로 시도해 주세요.");
+
+        saveEntries();
+        render();
+        showAiStatus(`✅ 영수증 ${added}건이 아래 내역에 자동 추가되었습니다! (수정이 필요하면 각 항목의 [수정]을 누르세요)`);
       } catch (err) {
         showAiStatus(`❌ 인식 실패: ${err.message}`, true);
       } finally {
         inputEl.disabled = false;
-        textEl.textContent = "📸 영수증 / 스크린샷 AI 자동 입력";
+        textEl.textContent = "📸 영수증 / 스크린샷 AI 자동 입력 (최대 10장)";
         event.target.value = "";
       }
     }
@@ -1203,6 +1422,7 @@
         status.textContent = "목표 미설정";
       }
 
+      renderMoM(month, expense, catTotals);
       renderChart(catTotals, expense);
 
       const visible = monthEntries.filter(e => {
