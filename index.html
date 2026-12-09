@@ -140,7 +140,6 @@
     .expense-text { color: var(--expense); }
     .ok-text { color: var(--ok); }
 
-    /* 즐겨찾기 빠른 입력 */
     .fav-box {
       border-bottom: 1px solid var(--border);
       padding-bottom: 12px;
@@ -177,7 +176,6 @@
       border: 1px solid var(--border);
     }
 
-    /* 접기/펼치기 헤더 */
     .collapse-head {
       display: flex;
       justify-content: space-between;
@@ -554,13 +552,7 @@
           <div style="font-size:12px; font-weight:600; margin-bottom:6px;">새 즐겨찾기 버튼 추가</div>
           <div class="grid-2">
             <select id="favCat"></select>
-            <select id="favPay">
-              <option value="하나카드">하나카드</option>
-              <option value="계좌이체">계좌이체</option>
-              <option value="현금">현금</option>
-              <option value="카카오페이">카카오페이</option>
-              <option value="기타">기타</option>
-            </select>
+            <select id="favPay"></select>
             <input type="text" id="favItem" placeholder="이름 (예: 🥐 빵)" />
             <input type="number" id="favAmount" placeholder="금액 (예: 5000)" />
           </div>
@@ -598,13 +590,7 @@
           <option value="수입">수입</option>
         </select>
         <select id="category"></select>
-        <select id="payment">
-          <option value="하나카드">하나카드</option>
-          <option value="계좌이체">계좌이체</option>
-          <option value="현금">현금</option>
-          <option value="카카오페이">카카오페이</option>
-          <option value="기타">기타</option>
-        </select>
+        <select id="payment"></select>
         <input type="number" id="amount" placeholder="금액" />
         <input type="text" id="item" placeholder="설명 (예: 점심, 급여)" />
       </div>
@@ -623,13 +609,7 @@
       <div style="font-size:14px; font-weight:600; margin-bottom:8px;">고정 지출 관리</div>
       <div class="grid-2">
         <select id="fixCat"></select>
-        <select id="fixPay">
-          <option value="하나카드">하나카드</option>
-          <option value="계좌이체">계좌이체</option>
-          <option value="현금">현금</option>
-          <option value="카카오페이">카카오페이</option>
-          <option value="기타">기타</option>
-        </select>
+        <select id="fixPay"></select>
         <input type="number" id="fixAmount" placeholder="금액" />
         <input type="text" id="fixItem" placeholder="설명 (예: 통신비)" />
       </div>
@@ -748,7 +728,10 @@
         "약관대출", "아동수당", "우여사입금", "정근하입금"
       ]
     };
-    const PAYMENTS = ["하나카드", "계좌이체", "현금", "카카오페이", "기타"];
+    const PAYMENTS = [
+      "하나카드", "계좌이체", "현금", "카카오페이",
+      "네이버페이", "토스 페이", "하나트래블로그", "동백전", "기타"
+    ];
     const COLORS = ["#2563eb", "#dc2626", "#16a34a", "#d97706", "#7c3aed", "#0891b2", "#db2777", "#6b7280"];
     const GEMINI_MODEL = "gemini-3.8-flash";
     const DEFAULT_FAVORITES = [
@@ -947,17 +930,23 @@
       sel.innerHTML = CATEGORIES[type].map(c => `<option value="${c}">${c}</option>`).join("");
     }
 
-    function initCategoryDropdowns() {
+    function initDropdowns() {
       updateCategories();
       const expOpts = CATEGORIES["지출"].map(c => `<option value="${c}">${c}</option>`).join("");
       document.getElementById("fixCat").innerHTML = expOpts;
       document.getElementById("favCat").innerHTML = expOpts;
+
+      const payOpts = PAYMENTS.map(p => `<option value="${p}">${p}</option>`).join("");
+      document.getElementById("payment").innerHTML = payOpts;
+      document.getElementById("fixPay").innerHTML = payOpts;
+      document.getElementById("favPay").innerHTML = payOpts;
+
       const allCats = [...new Set([...CATEGORIES["지출"], ...CATEGORIES["수입"]])];
       document.getElementById("catFilter").innerHTML =
         `<option value="">전체 카테고리</option>` +
         allCats.map(c => `<option value="${c}">${c}</option>`).join("");
     }
-    initCategoryDropdowns();
+    initDropdowns();
     renderFavorites();
 
     // === 클라우드 동기화 & 데이터 정리 ===
@@ -1489,7 +1478,7 @@
       document.getElementById("type").value = e.type;
       updateCategories();
       document.getElementById("category").value = e.category;
-      document.getElementById("payment").value = e.payment || "기타";
+      document.getElementById("payment").value = PAYMENTS.includes(e.payment) ? e.payment : "기타";
       document.getElementById("amount").value = e.amount;
       document.getElementById("item").value = e.item;
       document.getElementById("submitBtn").textContent = "수정 완료";
