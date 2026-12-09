@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>나만의 가계부</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --bg: #f6f7f9;
@@ -56,12 +57,22 @@
       margin-bottom: 14px;
       flex-wrap: wrap;
     }
-    .top-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-    .tabs {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 16px;
+    .title-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .sync-badge {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--btn-bg);
+      color: var(--muted);
+      font-weight: 600;
     }
+    .sync-badge.ok { background: #dcfce7; color: #166534; }
+    .sync-badge.err { background: #fee2e2; color: #991b1b; }
+    body.dark .sync-badge.ok { background: #14532d; color: #bbf7d0; }
+    body.dark .sync-badge.err { background: #7f1d1d; color: #fecaca; }
+
+    .top-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
     .tab-btn {
       padding: 8px 16px;
       border-radius: 8px;
@@ -83,6 +94,19 @@
       border-radius: 12px;
       padding: 16px;
       margin-bottom: 14px;
+    }
+    .sync-panel { display: none; }
+    .sync-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .sync-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 8px;
     }
     .month-row {
       display: flex;
@@ -138,12 +162,7 @@
       transition: width 0.25s, background 0.25s;
     }
 
-    .chart-wrap {
-      display: flex;
-      align-items: center;
-      gap: 20px;
-      flex-wrap: wrap;
-    }
+    .chart-wrap { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
     .donut {
       width: 130px;
       height: 130px;
@@ -189,11 +208,7 @@
       background: var(--input-bg);
       color: var(--text);
     }
-    button {
-      background: var(--btn-bg);
-      cursor: pointer;
-      font-weight: 500;
-    }
+    button { background: var(--btn-bg); cursor: pointer; font-weight: 500; }
     button:hover { background: var(--btn-hover); }
     button:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn-primary {
@@ -220,12 +235,7 @@
       align-items: center;
     }
     .ai-bar .btn-ai { flex: 1; min-width: 200px; }
-    .ai-status {
-      font-size: 12px;
-      margin-bottom: 8px;
-      color: var(--ai);
-      display: none;
-    }
+    .ai-status { font-size: 12px; margin-bottom: 8px; color: var(--ai); display: none; }
     .ai-key-box {
       background: var(--bg);
       border: 1px solid var(--border);
@@ -235,19 +245,10 @@
       font-size: 12px;
       display: none;
     }
-    .ai-key-row {
-      display: flex;
-      gap: 6px;
-      margin-top: 6px;
-      flex-wrap: wrap;
-    }
+    .ai-key-row { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
     .ai-key-row input { flex: 1; min-width: 180px; }
 
-    .filter-row {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
+    .filter-row { display: flex; gap: 8px; margin-bottom: 10px; }
     .filter-row input { flex: 1; }
 
     ul { list-style: none; padding: 0; margin: 0; }
@@ -264,12 +265,7 @@
     .item-meta { font-size: 12px; color: var(--muted); }
     .item-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 
-    .fixed-row {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 12px;
-      flex-wrap: wrap;
-    }
+    .fixed-row { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
     .fixed-row button { flex: 1; min-width: 160px; }
     .fixed-panel { display: none; margin-bottom: 14px; }
 
@@ -297,33 +293,20 @@
       width: 100%;
       justify-content: center;
     }
-    .bar {
-      width: 40%;
-      max-width: 12px;
-      border-radius: 3px 3px 0 0;
-      min-height: 2px;
-    }
+    .bar { width: 40%; max-width: 12px; border-radius: 3px 3px 0 0; min-height: 2px; }
     .bar-in { background: var(--income); }
     .bar-out { background: var(--expense); }
     .bar-label { font-size: 11px; color: var(--muted); }
 
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 13px;
-    }
-    th, td {
-      padding: 8px 6px;
-      border-bottom: 1px solid var(--border);
-      text-align: right;
-    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: right; }
     th:first-child, td:first-child { text-align: left; }
     th { color: var(--muted); font-weight: 600; }
 
     @media (max-width: 520px) {
       .summary { grid-template-columns: 1fr; }
       .summary-4 { grid-template-columns: 1fr 1fr; }
-      .grid-2 { grid-template-columns: 1fr; }
+      .grid-2, .sync-row { grid-template-columns: 1fr; }
       .filter-row { flex-direction: column; }
       li { flex-direction: column; align-items: flex-start; }
       .item-right { width: 100%; justify-content: flex-end; }
@@ -332,13 +315,45 @@
 </head>
 <body>
   <div class="top-bar">
-    <h2>나만의 가계부</h2>
+    <div class="title-wrap">
+      <h2>나만의 가계부</h2>
+      <span class="sync-badge" id="syncBadge">로컬 모드</span>
+    </div>
     <div class="top-actions">
+      <button onclick="toggleSyncPanel()">☁️ 동기화</button>
       <button onclick="exportCSV()">CSV 내보내기</button>
       <button onclick="document.getElementById('csvInput').click()">CSV 불러오기</button>
       <input type="file" id="csvInput" accept=".csv" style="display:none" onchange="importCSV(event)" />
       <button id="darkBtn" onclick="toggleDark()">🌙</button>
     </div>
+  </div>
+
+  <!-- 클라우드 동기화 설정 패널 -->
+  <div class="card sync-panel" id="syncPanel">
+    <div style="font-size:14px; font-weight:600; margin-bottom:8px;">☁️ PC ↔ 휴대폰 실시간 동기화 (Supabase)</div>
+    <div class="sync-row">
+      <input type="text" id="sbUrl" placeholder="Supabase Project URL (https://...)" />
+      <input type="password" id="sbKey" placeholder="Supabase anon public 키" />
+    </div>
+    <div id="syncAuthForm">
+      <div class="sync-row">
+        <input type="email" id="sbEmail" placeholder="이메일 주소" />
+        <input type="password" id="sbPassword" placeholder="비밀번호 (6자 이상)" />
+      </div>
+      <div class="sync-actions">
+        <button class="btn-primary btn-sm" onclick="cloudSignIn()">로그인 & 동기화 시작</button>
+        <button class="btn-sm" onclick="cloudSignUp()">새 계정 가입</button>
+      </div>
+    </div>
+    <div id="syncLoggedIn" style="display:none;">
+      <div style="font-size:13px; margin-bottom:6px;">로그인 계정: <strong id="syncUserEmail"></strong></div>
+      <div class="sync-actions">
+        <button class="btn-sm" onclick="pushToCloud(true)">지금 클라우드로 보내기</button>
+        <button class="btn-sm" onclick="pullFromCloud(false)">클라우드에서 다시 불러오기</button>
+        <button class="btn-sm btn-del" onclick="cloudSignOut()">로그아웃</button>
+      </div>
+    </div>
+    <div id="syncMsg" style="font-size:12px; color:var(--muted); margin-top:8px;"></div>
   </div>
 
   <div class="tabs">
@@ -412,7 +427,7 @@
       <ul id="fixedList"></ul>
     </div>
 
-    <!-- 입력 폼 (AI 영수증 인식 포함) -->
+    <!-- 입력 폼 -->
     <div class="card">
       <div class="ai-bar">
         <button type="button" class="btn-ai" id="aiReceiptBtn" onclick="startReceiptUpload()">📸 영수증 / 스크린샷 AI 자동 입력</button>
@@ -422,7 +437,7 @@
 
       <div class="ai-key-box" id="apiKeyBox">
         <div>
-          <strong>Gemini 무료 API 키</strong> (내 브라우저에만 안전하게 저장됩니다 ·
+          <strong>Gemini 무료 API 키</strong> (내 기기에만 안전하게 저장 ·
           <a href="https://aistudio.google.com/docs/api-key" target="_blank" rel="noopener" style="color:var(--ai);">발급 방법</a>)
         </div>
         <div class="ai-key-row">
@@ -597,20 +612,223 @@
     }
     initCategoryDropdowns();
 
+    // === 클라우드 동기화 (Step 11: Supabase) ===
+    let sbClient = null;
+    let cloudUser = null;
+    let realtimeChannel = null;
+    let lastPushAt = 0;
+
+    document.getElementById("sbUrl").value = localStorage.getItem("sbUrl") || "";
+    document.getElementById("sbKey").value = localStorage.getItem("sbKey") || "";
+
+    function setSyncBadge(text, state = "") {
+      const b = document.getElementById("syncBadge");
+      b.textContent = text;
+      b.className = "sync-badge" + (state ? ` ${state}` : "");
+    }
+
+    function setSyncMsg(msg, isError = false) {
+      const el = document.getElementById("syncMsg");
+      el.textContent = msg;
+      el.style.color = isError ? "var(--expense)" : "var(--muted)";
+    }
+
+    function toggleSyncPanel() {
+      const p = document.getElementById("syncPanel");
+      p.style.display = p.style.display === "block" ? "none" : "block";
+    }
+
+    function ensureSupabaseClient() {
+      const url = document.getElementById("sbUrl").value.trim();
+      const key = document.getElementById("sbKey").value.trim();
+      if (!url || !key) {
+        setSyncMsg("Supabase Project URL과 anon 키를 입력해 주세요.", true);
+        return null;
+      }
+      if (!window.supabase?.createClient) {
+        setSyncMsg("Supabase SDK를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.", true);
+        return null;
+      }
+      localStorage.setItem("sbUrl", url);
+      localStorage.setItem("sbKey", key);
+      sbClient = window.supabase.createClient(url, key);
+      return sbClient;
+    }
+
+    function updateSyncAuthUI() {
+      const loggedIn = Boolean(cloudUser);
+      document.getElementById("syncAuthForm").style.display = loggedIn ? "none" : "block";
+      document.getElementById("syncLoggedIn").style.display = loggedIn ? "block" : "none";
+      if (loggedIn) {
+        document.getElementById("syncUserEmail").textContent = cloudUser.email;
+      } else {
+        setSyncBadge("로컬 모드");
+      }
+    }
+
+    async function cloudSignUp() {
+      const client = ensureSupabaseClient();
+      if (!client) return;
+      const email = document.getElementById("sbEmail").value.trim();
+      const password = document.getElementById("sbPassword").value;
+      if (!email || password.length < 6) {
+        return setSyncMsg("이메일과 6자 이상 비밀번호를 입력해 주세요.", true);
+      }
+      setSyncMsg("계정을 생성하는 중...");
+      const { data, error } = await client.auth.signUp({ email, password });
+      if (error) return setSyncMsg(`가입 실패: ${error.message}`, true);
+      if (data.session) {
+        cloudUser = data.user;
+        await onCloudConnected();
+        setSyncMsg("가입 및 로그인 완료! 동기화가 시작되었습니다.");
+      } else {
+        setSyncMsg("가입 완료! 이메일 인증 링크를 확인한 뒤 [로그인]을 눌러주세요.");
+      }
+    }
+
+    async function cloudSignIn() {
+      const client = ensureSupabaseClient();
+      if (!client) return;
+      const email = document.getElementById("sbEmail").value.trim();
+      const password = document.getElementById("sbPassword").value;
+      if (!email || !password) {
+        return setSyncMsg("이메일과 비밀번호를 입력해 주세요.", true);
+      }
+      setSyncMsg("로그인 중...");
+      const { data, error } = await client.auth.signInWithPassword({ email, password });
+      if (error) return setSyncMsg(`로그인 실패: ${error.message}`, true);
+      cloudUser = data.user;
+      await onCloudConnected();
+      setSyncMsg("로그인 성공! 클라우드와 실시간 동기화 중입니다.");
+    }
+
+    async function cloudSignOut() {
+      if (realtimeChannel && sbClient) await sbClient.removeChannel(realtimeChannel);
+      realtimeChannel = null;
+      if (sbClient) await sbClient.auth.signOut();
+      cloudUser = null;
+      updateSyncAuthUI();
+      setSyncMsg("로그아웃되었습니다. (로컬 데이터는 유지됩니다)");
+    }
+
+    async function onCloudConnected() {
+      updateSyncAuthUI();
+      await pullFromCloud(true);
+      subscribeRealtime();
+    }
+
+    function applyCloudRow(row) {
+      entries = (row.entries || []).map(e => ({ ...e, date: normalizeDate(e.date) }));
+      fixedExpenses = row.fixed_expenses || [];
+      monthlyBudget = Number(row.monthly_budget || 0);
+
+      localStorage.setItem("expenses", JSON.stringify(entries));
+      localStorage.setItem("fixedExpenses", JSON.stringify(fixedExpenses));
+      localStorage.setItem("monthlyBudget", monthlyBudget);
+      document.getElementById("budgetInput").value = monthlyBudget > 0 ? monthlyBudget : "";
+
+      render();
+      if (document.getElementById("annualView").style.display === "block") renderAnnual();
+      if (document.getElementById("fixedPanel").style.display === "block") renderFixedList();
+    }
+
+    async function pullFromCloud(autoSeedIfEmpty = false) {
+      if (!sbClient || !cloudUser) return;
+      setSyncBadge("⏳ 불러오는 중...");
+      const { data, error } = await sbClient
+        .from("budget_sync")
+        .select("*")
+        .eq("user_id", cloudUser.id)
+        .maybeSingle();
+
+      if (error) {
+        setSyncBadge("⚠️ 동기화 오류", "err");
+        setSyncMsg(`불러오기 오류: ${error.message}`, true);
+        return;
+      }
+
+      if (!data) {
+        if (autoSeedIfEmpty) await pushToCloud(false);
+        else setSyncBadge("☁️ 연결됨 (데이터 없음)", "ok");
+        return;
+      }
+
+      applyCloudRow(data);
+      setSyncBadge("☁️ 동기화됨", "ok");
+    }
+
+    async function pushToCloud(showMessage = false) {
+      if (!sbClient || !cloudUser) return;
+      setSyncBadge("⏳ 저장 중...");
+      lastPushAt = Date.now();
+
+      const { error } = await sbClient.from("budget_sync").upsert({
+        user_id: cloudUser.id,
+        entries,
+        fixed_expenses: fixedExpenses,
+        monthly_budget: monthlyBudget,
+        updated_at: new Date().toISOString()
+      });
+
+      if (error) {
+        setSyncBadge("⚠️ 동기화 오류", "err");
+        if (showMessage) setSyncMsg(`저장 오류: ${error.message}`, true);
+      } else {
+        setSyncBadge("☁️ 동기화됨", "ok");
+        if (showMessage) setSyncMsg("현재 기기의 데이터를 클라우드에 저장했습니다.");
+      }
+    }
+
+    function subscribeRealtime() {
+      if (!sbClient || !cloudUser) return;
+      if (realtimeChannel) sbClient.removeChannel(realtimeChannel);
+
+      realtimeChannel = sbClient
+        .channel(`budget-${cloudUser.id}`)
+        .on(
+          "postgres_changes",
+          {
+            event: "*",
+            schema: "public",
+            table: "budget_sync",
+            filter: `user_id=eq.${cloudUser.id}`
+          },
+          payload => {
+            if (Date.now() - lastPushAt < 1500) return;
+            if (payload.new) {
+              applyCloudRow(payload.new);
+              setSyncBadge("☁️ 실시간 반영됨", "ok");
+            }
+          }
+        )
+        .subscribe();
+    }
+
+    async function initCloudSync() {
+      const url = localStorage.getItem("sbUrl");
+      const key = localStorage.getItem("sbKey");
+      if (!url || !key || !window.supabase?.createClient) return;
+      sbClient = window.supabase.createClient(url, key);
+      const { data: { session } } = await sbClient.auth.getSession();
+      if (session?.user) {
+        cloudUser = session.user;
+        await onCloudConnected();
+      }
+    }
+
     function saveBudget() {
       monthlyBudget = Number(document.getElementById("budgetInput").value) || 0;
       localStorage.setItem("monthlyBudget", monthlyBudget);
       render();
+      pushToCloud(false);
     }
 
     // === AI 영수증/스크린샷 인식 (Step 10) ===
     function toggleApiKeyBox(forceOpen) {
       const box = document.getElementById("apiKeyBox");
-      if (typeof forceOpen === "boolean") {
-        box.style.display = forceOpen ? "block" : "none";
-      } else {
-        box.style.display = box.style.display === "block" ? "none" : "block";
-      }
+      box.style.display = typeof forceOpen === "boolean"
+        ? (forceOpen ? "block" : "none")
+        : (box.style.display === "block" ? "none" : "block");
     }
 
     function saveApiKey() {
@@ -635,8 +853,7 @@
     }
 
     function startReceiptUpload() {
-      const apiKey = localStorage.getItem("geminiApiKey");
-      if (!apiKey) {
+      if (!localStorage.getItem("geminiApiKey")) {
         toggleApiKeyBox(true);
         showAiStatus("먼저 무료 Gemini API 키를 입력하고 저장해 주세요.", true);
         return;
@@ -648,8 +865,7 @@
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => {
-          const result = reader.result;
-          const [header, base64] = result.split(",");
+          const [header, base64] = reader.result.split(",");
           const mimeType = (header.match(/data:(.*?);/) || [])[1] || file.type || "image/jpeg";
           resolve({ mimeType, base64 });
         };
@@ -672,7 +888,6 @@
       try {
         if (editingId) cancelEdit();
         const { mimeType, base64 } = await readFileAsBase64(file);
-
         const prompt = [
           "당신은 한국어 가계부 입력 도우미입니다.",
           "첨부된 영수증 사진 또는 카드/계좌 결제 알림 스크린샷에서 거래 내역 1건을 추출해 JSON으로만 답하세요.",
@@ -688,47 +903,26 @@
           `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
           {
             method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "x-goog-api-key": apiKey
-            },
+            headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
             body: JSON.stringify({
-              contents: [{
-                parts: [
-                  { text: prompt },
-                  { inlineData: { mimeType, data: base64 } }
-                ]
-              }],
-              generationConfig: {
-                responseMimeType: "application/json",
-                temperature: 0.1
-              }
+              contents: [{ parts: [{ text: prompt }, { inlineData: { mimeType, data: base64 } }] }],
+              generationConfig: { responseMimeType: "application/json", temperature: 0.1 }
             })
           }
         );
 
         const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data.error?.message || `API 오류 (${res.status})`);
-        }
+        if (!res.ok) throw new Error(data.error?.message || `API 오류 (${res.status})`);
 
-        const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
-        const parsed = JSON.parse(rawText);
-
+        const parsed = JSON.parse(data.candidates?.[0]?.content?.parts?.[0]?.text || "");
         const parsedType = parsed.type === "수입" ? "수입" : "지출";
         document.getElementById("type").value = parsedType;
         updateCategories();
 
         const validCats = CATEGORIES[parsedType];
         const fallbackCat = parsedType === "지출" ? "기타" : "부수입/기타";
-        document.getElementById("category").value = validCats.includes(parsed.category)
-          ? parsed.category
-          : fallbackCat;
-
-        document.getElementById("payment").value = PAYMENTS.includes(parsed.payment)
-          ? parsed.payment
-          : "기타";
-
+        document.getElementById("category").value = validCats.includes(parsed.category) ? parsed.category : fallbackCat;
+        document.getElementById("payment").value = PAYMENTS.includes(parsed.payment) ? parsed.payment : "기타";
         document.getElementById("date").value = normalizeDate(parsed.date) || today;
         document.getElementById("amount").value = Math.round(Number(parsed.amount) || 0) || "";
         document.getElementById("item").value = String(parsed.item || "").trim();
@@ -752,10 +946,7 @@
       const amount = Number(document.getElementById("amount").value);
       const item = document.getElementById("item").value.trim() || category;
 
-      if (!date || amount <= 0) {
-        alert("날짜와 올바른 금액을 입력해 주세요.");
-        return;
-      }
+      if (!date || amount <= 0) return alert("날짜와 올바른 금액을 입력해 주세요.");
 
       if (editingId !== null) {
         const idx = entries.findIndex(e => e.id === editingId);
@@ -805,6 +996,7 @@
 
     function saveEntries() {
       localStorage.setItem("expenses", JSON.stringify(entries));
+      pushToCloud(false);
     }
 
     function toggleFixedPanel() {
@@ -824,12 +1016,14 @@
       document.getElementById("fixAmount").value = "";
       document.getElementById("fixItem").value = "";
       renderFixedList();
+      pushToCloud(false);
     }
 
     function deleteFixed(id) {
       fixedExpenses = fixedExpenses.filter(f => f.id !== id);
       localStorage.setItem("fixedExpenses", JSON.stringify(fixedExpenses));
       renderFixedList();
+      pushToCloud(false);
     }
 
     function renderFixedList() {
@@ -850,31 +1044,20 @@
     }
 
     function applyFixedExpenses() {
-      if (fixedExpenses.length === 0) {
-        alert("먼저 [고정 지출 목록 설정]에서 항목을 추가해 주세요.");
-        return;
-      }
+      if (fixedExpenses.length === 0) return alert("먼저 [고정 지출 목록 설정]에서 항목을 추가해 주세요.");
       const month = document.getElementById("monthFilter").value;
       const targetDate = `${month}-01`;
       let added = 0;
 
       fixedExpenses.forEach((f, idx) => {
         const exists = entries.some(e =>
-          e.date.startsWith(month) &&
-          e.type === "지출" &&
-          e.category === f.category &&
-          e.item === f.item &&
-          e.amount === f.amount
+          e.date.startsWith(month) && e.type === "지출" &&
+          e.category === f.category && e.item === f.item && e.amount === f.amount
         );
         if (!exists) {
           entries.push({
-            id: Date.now() + idx,
-            date: targetDate,
-            type: "지출",
-            category: f.category,
-            payment: f.payment,
-            item: f.item,
-            amount: f.amount
+            id: Date.now() + idx, date: targetDate, type: "지출",
+            category: f.category, payment: f.payment, item: f.item, amount: f.amount
           });
           added++;
         }
@@ -971,8 +1154,6 @@
 
       ul.innerHTML = visible.map(e => {
         const isInc = e.type === "수입";
-        const sign = isInc ? "+" : "-";
-        const cls = isInc ? "income-text" : "expense-text";
         return `
           <li>
             <div>
@@ -980,7 +1161,7 @@
               <span> ${e.item}</span>
             </div>
             <div class="item-right">
-              <strong class="${cls}">${sign}${e.amount.toLocaleString()}원</strong>
+              <strong class="${isInc ? "income-text" : "expense-text"}">${isInc ? "+" : "-"}${e.amount.toLocaleString()}원</strong>
               <button class="btn-sm" onclick="editEntry(${e.id})">수정</button>
               <button class="btn-sm btn-del" onclick="deleteEntry(${e.id})">삭제</button>
             </div>
@@ -1002,7 +1183,6 @@
 
       const year = yearSel.value;
       const monthly = Array.from({ length: 12 }, () => ({ in: 0, out: 0 }));
-
       entries.forEach(e => {
         if (e.date.startsWith(year)) {
           const m = Number(e.date.slice(5, 7)) - 1;
@@ -1067,8 +1247,7 @@
       const reader = new FileReader();
       reader.onload = function(e) {
         const lines = e.target.result.replace(/^\uFEFF/, "").split(/\r?\n/).filter(Boolean);
-        let added = 0;
-        let skipped = 0;
+        let added = 0, skipped = 0;
 
         for (let i = 1; i < lines.length; i++) {
           const cols = lines[i].match(/(".*?"|[^,]+)(?=\s*,|\s*$)/g);
@@ -1083,21 +1262,12 @@
           if (!date || isNaN(amount) || amount <= 0) continue;
 
           const exists = entries.some(ex =>
-            ex.date === date &&
-            ex.type === type &&
-            ex.category === category &&
-            ex.item === item &&
-            ex.amount === amount
+            ex.date === date && ex.type === type && ex.category === category &&
+            ex.item === item && ex.amount === amount
           );
-          if (exists) {
-            skipped++;
-            continue;
-          }
+          if (exists) { skipped++; continue; }
 
-          entries.push({
-            id: Date.now() + i + Math.random(),
-            date, type, category, payment, item, amount
-          });
+          entries.push({ id: Date.now() + i + Math.random(), date, type, category, payment, item, amount });
           added++;
         }
 
@@ -1110,6 +1280,7 @@
     }
 
     render();
+    initCloudSync();
   </script>
 </body>
 </html>
