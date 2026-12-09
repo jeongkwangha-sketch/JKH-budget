@@ -222,8 +222,24 @@
       color: var(--ai);
       border: 1px solid var(--ai);
       font-weight: 600;
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 9px 11px;
+      font-size: 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      overflow: hidden;
     }
-    .btn-ai:hover { opacity: 0.9; background: var(--ai-bg); }
+    .btn-ai input[type="file"] {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+    }
     .btn-sm { padding: 4px 8px; font-size: 12px; }
     .btn-del { color: var(--expense); }
 
@@ -434,15 +450,17 @@
     <!-- 입력 폼 -->
     <div class="card">
       <div class="ai-bar">
-        <button type="button" class="btn-ai" id="aiReceiptBtn" onclick="startReceiptUpload()">📸 영수증 / 스크린샷 AI 자동 입력</button>
+        <label class="btn-ai" id="aiReceiptLabel">
+          <span id="aiReceiptText">📸 영수증 / 스크린샷 AI 자동 입력</span>
+          <input type="file" id="receiptInput" accept="image/*" onclick="return checkApiKeyBeforePick(event)" onchange="analyzeReceipt(event)" />
+        </label>
         <button type="button" onclick="toggleApiKeyBox()">🔑 AI 키 설정</button>
-        <input type="file" id="receiptInput" accept="image/*" style="display:none" onchange="analyzeReceipt(event)" />
       </div>
 
       <div class="ai-key-box" id="apiKeyBox">
         <div>
           <strong>Gemini 무료 API 키</strong> (내 기기에만 안전하게 저장 ·
-          <a href="https://aistudio.google.com/docs/api-key" target="_blank" rel="noopener" style="color:var(--ai);">발급 방법</a>)
+          <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--ai);">발급 페이지</a>)
         </div>
         <div class="ai-key-row">
           <input type="password" id="apiKeyInput" placeholder="AIza... 로 시작하는 API 키 붙여넣기" />
@@ -879,13 +897,14 @@
       el.style.display = msg ? "block" : "none";
     }
 
-    function startReceiptUpload() {
+    function checkApiKeyBeforePick(event) {
       if (!localStorage.getItem("geminiApiKey")) {
+        event.preventDefault();
         toggleApiKeyBox(true);
         showAiStatus("먼저 무료 Gemini API 키를 입력하고 저장해 주세요.", true);
-        return;
+        return false;
       }
-      document.getElementById("receiptInput").click();
+      return true;
     }
 
     function readFileAsBase64(file) {
@@ -907,9 +926,10 @@
       const apiKey = localStorage.getItem("geminiApiKey");
       if (!apiKey) return;
 
-      const btn = document.getElementById("aiReceiptBtn");
-      btn.disabled = true;
-      btn.textContent = "⏳ AI가 영수증을 읽는 중...";
+      const textEl = document.getElementById("aiReceiptText");
+      const inputEl = document.getElementById("receiptInput");
+      inputEl.disabled = true;
+      textEl.textContent = "⏳ AI가 영수증을 읽는 중...";
       showAiStatus("이미지를 분석하고 있습니다...");
 
       try {
@@ -958,8 +978,8 @@
       } catch (err) {
         showAiStatus(`❌ 인식 실패: ${err.message}`, true);
       } finally {
-        btn.disabled = false;
-        btn.textContent = "📸 영수증 / 스크린샷 AI 자동 입력";
+        inputEl.disabled = false;
+        textEl.textContent = "📸 영수증 / 스크린샷 AI 자동 입력";
         event.target.value = "";
       }
     }
