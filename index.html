@@ -108,6 +108,11 @@
       flex-wrap: wrap;
       margin-top: 8px;
     }
+    .sync-section {
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
     .month-row {
       display: flex;
       justify-content: space-between;
@@ -483,30 +488,49 @@
 
   <!-- 클라우드 동기화 및 데이터 관리 패널 -->
   <div class="card sync-panel" id="syncPanel">
-    <div style="font-size:14px; font-weight:600; margin-bottom:8px;">☁️ PC ↔ 휴대폰 실시간 동기화 (Supabase)</div>
-    <div class="sync-row">
-      <input type="text" id="sbUrl" placeholder="Supabase Project URL (https://...)" />
-      <input type="password" id="sbKey" placeholder="Supabase anon public 키" />
+    <!-- 1. Google Sheets (Apps Script) 동기화 -->
+    <div class="sync-section">
+      <div style="font-size:14px; font-weight:600; margin-bottom:6px;">📊 Google Drive 월간 가계부 시트 동기화</div>
+      <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">Apps Script 웹 앱 URL을 저장하면 입력·수정·삭제 시 Google 시트(CSV내보내기 탭)와 자동 동기화됩니다.</div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
+        <input type="url" id="gasUrlInput" placeholder="https://script.google.com/macros/s/.../exec" style="flex:1; min-width:220px;" />
+        <button class="btn-primary btn-sm" onclick="saveGasUrl()">URL 저장 & 연결</button>
+        <button class="btn-sm btn-del" onclick="clearGasUrl()">연결 해제</button>
+      </div>
+      <div class="sync-actions">
+        <button class="btn-sm" onclick="pullFromGas(true)">⬇️ 구글 시트에서 불러오기</button>
+        <button class="btn-sm" onclick="pushToGas(true)">⬆️ 구글 시트로 전체 덮어쓰기</button>
+      </div>
     </div>
-    <div id="syncAuthForm">
+
+    <!-- 2. 기존 Supabase 동기화 -->
+    <div class="sync-section">
+      <div style="font-size:14px; font-weight:600; margin-bottom:8px;">☁️ Supabase 실시간 동기화 (선택)</div>
       <div class="sync-row">
-        <input type="email" id="sbEmail" placeholder="이메일 주소" />
-        <input type="password" id="sbPassword" placeholder="비밀번호 (6자 이상)" />
+        <input type="text" id="sbUrl" placeholder="Supabase Project URL (https://...)" />
+        <input type="password" id="sbKey" placeholder="Supabase anon public 키" />
       </div>
-      <div class="sync-actions">
-        <button class="btn-primary btn-sm" onclick="cloudSignIn()">로그인 & 동기화 시작</button>
-        <button class="btn-sm" onclick="cloudSignUp()">새 계정 가입</button>
+      <div id="syncAuthForm">
+        <div class="sync-row">
+          <input type="email" id="sbEmail" placeholder="이메일 주소" />
+          <input type="password" id="sbPassword" placeholder="비밀번호 (6자 이상)" />
+        </div>
+        <div class="sync-actions">
+          <button class="btn-primary btn-sm" onclick="cloudSignIn()">로그인 & 동기화 시작</button>
+          <button class="btn-sm" onclick="cloudSignUp()">새 계정 가입</button>
+        </div>
+      </div>
+      <div id="syncLoggedIn" style="display:none;">
+        <div style="font-size:13px; margin-bottom:6px;">로그인 계정: <strong id="syncUserEmail"></strong></div>
+        <div class="sync-actions">
+          <button class="btn-sm" onclick="pushToCloud(true)">지금 클라우드로 보내기</button>
+          <button class="btn-sm" onclick="pullFromCloud(false)">클라우드에서 다시 불러오기</button>
+          <button class="btn-sm btn-del" onclick="cloudSignOut()">로그아웃</button>
+        </div>
       </div>
     </div>
-    <div id="syncLoggedIn" style="display:none;">
-      <div style="font-size:13px; margin-bottom:6px;">로그인 계정: <strong id="syncUserEmail"></strong></div>
-      <div class="sync-actions">
-        <button class="btn-sm" onclick="pushToCloud(true)">지금 클라우드로 보내기</button>
-        <button class="btn-sm" onclick="pullFromCloud(false)">클라우드에서 다시 불러오기</button>
-        <button class="btn-sm btn-del" onclick="cloudSignOut()">로그아웃</button>
-      </div>
-    </div>
-    <div class="sync-actions" style="border-top:1px solid var(--border); padding-top:8px; margin-top:10px;">
+
+    <div class="sync-actions">
       <button class="btn-sm" onclick="dedupeEntries()">🧹 중복 내역 정리</button>
       <button class="btn-sm btn-del" onclick="resetAllEntries()">🗑️ 전체 데이터 초기화</button>
     </div>
@@ -540,7 +564,7 @@
       </div>
     </div>
 
-    <!-- 입력 폼 (최상단 배치 + 즐겨찾기 빠른 입력) -->
+    <!-- 입력 폼 -->
     <div class="card">
       <div class="fav-box">
         <div class="fav-header">
@@ -733,7 +757,7 @@
       "네이버페이", "토스 페이", "하나트래블로그", "동백전", "기타"
     ];
     const COLORS = ["#2563eb", "#dc2626", "#16a34a", "#d97706", "#7c3aed", "#0891b2", "#db2777", "#6b7280"];
-    const GEMINI_MODEL = "gemini-3.8-flash";
+    const GEMINI_MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
     const DEFAULT_FAVORITES = [
       { id: 1, category: "음식", payment: "하나카드", item: "🍱 점심", amount: 10000 },
       { id: 2, category: "음식", payment: "하나카드", item: "☕ 커피", amount: 4500 },
@@ -832,7 +856,7 @@
     function addQuickEntry(id) {
       const f = favorites.find(x => x.id === id);
       if (!f) return;
-      entries.push({
+      const newEntry = {
         id: Date.now(),
         date: today,
         type: "지출",
@@ -840,8 +864,9 @@
         payment: f.payment,
         item: f.item.replace(/^[^\w가-힣]+/, "").trim() || f.item,
         amount: f.amount
-      });
-      saveEntries();
+      };
+      entries.push(newEntry);
+      saveEntries([newEntry]);
       render();
       showAiStatus(`⚡ [${f.item} ${f.amount.toLocaleString()}원] 오늘 날짜로 바로 입력되었습니다!`);
     }
@@ -949,7 +974,101 @@
     initDropdowns();
     renderFavorites();
 
-    // === 클라우드 동기화 & 데이터 정리 ===
+    // === Google Apps Script (월간 가계부 시트) 동기화 ===
+    document.getElementById("gasUrlInput").value = localStorage.getItem("gasWebAppUrl") || "";
+
+    function getGasUrl() {
+      return (localStorage.getItem("gasWebAppUrl") || "").trim();
+    }
+
+    async function saveGasUrl() {
+      const url = document.getElementById("gasUrlInput").value.trim();
+      if (!url || !url.startsWith("https://script.google.com/")) {
+        return setSyncMsg("올바른 Google Apps Script 웹 앱 URL(https://script.google.com/...)을 입력해 주세요.", true);
+      }
+      localStorage.setItem("gasWebAppUrl", url);
+      setSyncMsg("구글 시트 연결 확인 및 데이터 동기화 중...");
+      await pullFromGas(true);
+    }
+
+    function clearGasUrl() {
+      localStorage.removeItem("gasWebAppUrl");
+      document.getElementById("gasUrlInput").value = "";
+      setSyncBadge("로컬 모드");
+      setSyncMsg("Google 시트 동기화 연결이 해제되었습니다.");
+    }
+
+    async function pullFromGas(showMessage = false) {
+      const url = getGasUrl();
+      if (!url) return;
+      setSyncBadge("⏳ 시트 불러오는 중...");
+      try {
+        const res = await fetch(url);
+        const json = await res.json();
+        if (json.status !== "success" || !Array.isArray(json.data)) {
+          throw new Error(json.message || "시트 응답 형식이 올바르지 않습니다.");
+        }
+        entries = json.data.map((row, idx) => ({
+          id: Date.now() + idx + Math.random(),
+          date: normalizeDate(row.date),
+          type: row.type === "수입" ? "수입" : "지출",
+          category: row.category || "기타",
+          payment: row.payment || "기타",
+          item: String(row.item || row.category || "").trim(),
+          amount: Number(String(row.amount).replace(/[^0-9.-]/g, "")) || 0
+        })).filter(e => e.date && e.amount > 0);
+
+        localStorage.setItem("expenses", JSON.stringify(entries));
+        render();
+        if (document.getElementById("annualView").style.display === "block") renderAnnual();
+        setSyncBadge("📊 시트 동기화됨", "ok");
+        if (showMessage) setSyncMsg(`✅ Google 시트에서 ${entries.length}건의 내역을 불러왔습니다.`);
+      } catch (err) {
+        setSyncBadge("⚠️ 시트 오류", "err");
+        if (showMessage) setSyncMsg(`시트 불러오기 실패: ${err.message}`, true);
+      }
+    }
+
+    async function appendRowsToGas(newRows) {
+      const url = getGasUrl();
+      if (!url || !newRows || newRows.length === 0) return;
+      setSyncBadge("⏳ 시트 저장 중...");
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "append", rows: newRows })
+        });
+        const json = await res.json();
+        if (json.status !== "success") throw new Error(json.message || "추가 실패");
+        setSyncBadge("📊 시트 동기화됨", "ok");
+      } catch (err) {
+        setSyncBadge("⚠️ 시트 오류", "err");
+        setSyncMsg(`시트 추가 실패: ${err.message}`, true);
+      }
+    }
+
+    async function pushToGas(showMessage = false) {
+      const url = getGasUrl();
+      if (!url) return;
+      setSyncBadge("⏳ 시트 반영 중...");
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "replaceAll", rows: entries })
+        });
+        const json = await res.json();
+        if (json.status !== "success") throw new Error(json.message || "동기화 실패");
+        setSyncBadge("📊 시트 동기화됨", "ok");
+        if (showMessage) setSyncMsg(`✅ 현재 앱의 ${entries.length}건 내역이 Google 시트에 반영되었습니다.`);
+      } catch (err) {
+        setSyncBadge("⚠️ 시트 오류", "err");
+        if (showMessage) setSyncMsg(`시트 반영 실패: ${err.message}`, true);
+      }
+    }
+
+    // === 클라우드 동기화 & 데이터 정리 (Supabase) ===
     let sbClient = null;
     let cloudUser = null;
     let realtimeChannel = null;
@@ -998,7 +1117,7 @@
       document.getElementById("syncLoggedIn").style.display = loggedIn ? "block" : "none";
       if (loggedIn) {
         document.getElementById("syncUserEmail").textContent = cloudUser.email;
-      } else {
+      } else if (!getGasUrl()) {
         setSyncBadge("로컬 모드");
       }
     }
@@ -1140,6 +1259,9 @@
     }
 
     async function initCloudSync() {
+      if (getGasUrl()) {
+        await pullFromGas(false);
+      }
       const url = localStorage.getItem("sbUrl");
       const key = localStorage.getItem("sbKey");
       if (!url || !key || !window.supabase?.createClient) return;
@@ -1168,7 +1290,8 @@
     }
 
     function resetAllEntries() {
-      if (!confirm("현재 기기와 클라우드의 모든 거래 내역을 비울까요?\n(비운 뒤 CSV 불러오기로 다시 올릴 수 있습니다)")) return;
+      if (!confirm("현재 기기와 클라우드/시트의 모든 거래 내역을 비울까요?
+(비운 뒤 CSV 불러오기로 다시 올릴 수 있습니다)")) return;
       entries = [];
       saveEntries();
       render();
@@ -1283,7 +1406,7 @@
       box.innerHTML = lines.join("");
     }
 
-    // === AI 영수증/스크린샷 일괄 인식 (최대 10장, 고속 처리) ===
+    // === AI 영수증/스크린샷 일괄 인식 (최대 10장, 자동 모델 폴백 포함) ===
     function toggleApiKeyBox(forceOpen) {
       const box = document.getElementById("apiKeyBox");
       box.style.display = typeof forceOpen === "boolean"
@@ -1353,6 +1476,31 @@
       });
     }
 
+    async function callGeminiWithFallback(apiKey, parts) {
+      let lastErr = null;
+      for (const model of GEMINI_MODELS) {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+            body: JSON.stringify({
+              contents: [{ parts }],
+              generationConfig: {
+                responseMimeType: "application/json",
+                temperature: 0.1
+              }
+            })
+          }
+        );
+        const data = await res.json();
+        if (res.ok) return data;
+        lastErr = new Error(data.error?.message || `API 오류 (${res.status})`);
+        if (res.status !== 503 && res.status !== 429) throw lastErr;
+      }
+      throw lastErr;
+    }
+
     async function analyzeReceipt(event) {
       const files = Array.from(event.target.files || []);
       if (files.length === 0) return;
@@ -1382,35 +1530,18 @@
           `결제수단 후보: ${PAYMENTS.join(", ")}`,
           "반드시 아래 JSON 배열 형식으로만 반환하세요:",
           '[{"date":"YYYY-MM-DD","type":"지출 또는 수입","category":"후보 중 가장 적절한 1개","payment":"결제수단 후보 중 1개(불확실하면 기타)","amount":정수금액,"item":"가맹점명 또는 짧은 내역 설명"}]'
-        ].join("\n");
+        ].join("
+");
 
         const parts = [{ text: prompt }];
         images.forEach(img => {
           parts.push({ inlineData: { mimeType: img.mimeType, data: img.base64 } });
         });
 
-        const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-            body: JSON.stringify({
-              contents: [{ parts }],
-              generationConfig: {
-                responseMimeType: "application/json",
-                temperature: 0.1,
-                thinkingConfig: { thinkingLevel: "low" }
-              }
-            })
-          }
-        );
-
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error?.message || `API 오류 (${res.status})`);
-
+        const data = await callGeminiWithFallback(apiKey, parts);
         const raw = JSON.parse(data.candidates?.[0]?.content?.parts?.[0]?.text || "[]");
         const list = Array.isArray(raw) ? raw : [raw];
-        let added = 0;
+        const addedRows = [];
 
         list.forEach((parsed, idx) => {
           const amount = Math.round(Number(parsed.amount) || 0);
@@ -1423,18 +1554,19 @@
           const date = normalizeDate(parsed.date) || today;
           const item = String(parsed.item || "").trim() || category;
 
-          entries.push({
+          const row = {
             id: Date.now() + idx + Math.random(),
             date, type, category, payment, item, amount
-          });
-          added++;
+          };
+          entries.push(row);
+          addedRows.push(row);
         });
 
-        if (added === 0) throw new Error("인식된 금액이 없습니다. 더 선명한 사진으로 시도해 주세요.");
+        if (addedRows.length === 0) throw new Error("인식된 금액이 없습니다. 더 선명한 사진으로 시도해 주세요.");
 
-        saveEntries();
+        saveEntries(addedRows);
         render();
-        showAiStatus(`✅ 영수증 ${added}건이 아래 내역에 자동 추가되었습니다! (수정이 필요하면 각 항목의 [수정]을 누르세요)`);
+        showAiStatus(`✅ 영수증 ${addedRows.length}건이 아래 내역에 자동 추가되었습니다! (수정이 필요하면 각 항목의 [수정]을 누르세요)`);
       } catch (err) {
         showAiStatus(`❌ 인식 실패: ${err.message}`, true);
       } finally {
@@ -1455,18 +1587,21 @@
 
       if (!date || amount <= 0) return alert("날짜와 올바른 금액을 입력해 주세요.");
 
+      let appended = null;
       if (editingId !== null) {
         const idx = entries.findIndex(e => e.id === editingId);
         if (idx !== -1) entries[idx] = { id: editingId, date, type, category, payment, item, amount };
         cancelEdit();
       } else {
-        entries.push({ id: Date.now(), date, type, category, payment, item, amount });
+        const row = { id: Date.now(), date, type, category, payment, item, amount };
+        entries.push(row);
+        appended = [row];
         document.getElementById("amount").value = "";
         document.getElementById("item").value = "";
       }
 
       showAiStatus("");
-      saveEntries();
+      saveEntries(appended);
       render();
     }
 
@@ -1501,9 +1636,16 @@
       render();
     }
 
-    function saveEntries() {
+    function saveEntries(appendedRows = null) {
       localStorage.setItem("expenses", JSON.stringify(entries));
       pushToCloud(false);
+      if (getGasUrl()) {
+        if (appendedRows && appendedRows.length > 0) {
+          appendRowsToGas(appendedRows);
+        } else {
+          pushToGas(false);
+        }
+      }
     }
 
     function toggleFixedPanel() {
@@ -1554,7 +1696,7 @@
       if (fixedExpenses.length === 0) return alert("먼저 [고정 지출 목록 설정]에서 항목을 추가해 주세요.");
       const month = document.getElementById("monthFilter").value;
       const targetDate = `${month}-01`;
-      let added = 0;
+      const addedRows = [];
 
       fixedExpenses.forEach((f, idx) => {
         const exists = entries.some(e =>
@@ -1562,17 +1704,18 @@
           e.category === f.category && e.item === f.item && e.amount === f.amount
         );
         if (!exists) {
-          entries.push({
+          const row = {
             id: Date.now() + idx, date: targetDate, type: "지출",
             category: f.category, payment: f.payment, item: f.item, amount: f.amount
-          });
-          added++;
+          };
+          entries.push(row);
+          addedRows.push(row);
         }
       });
 
-      saveEntries();
+      saveEntries(addedRows);
       render();
-      alert(added > 0 ? `${added}건의 고정 지출이 입력되었습니다.` : "이번 달 고정 지출은 이미 모두 입력되어 있습니다.");
+      alert(addedRows.length > 0 ? `${addedRows.length}건의 고정 지출이 입력되었습니다.` : "이번 달 고정 지출은 이미 모두 입력되어 있습니다.");
     }
 
     function renderChart(catTotals, totalExpense) {
@@ -1742,7 +1885,8 @@
       const rows = entries.map(e =>
         [e.date, e.type, e.category, e.payment || "기타", `"${String(e.item).replace(/"/g, '""')}"`, e.amount].join(",")
       );
-      const blob = new Blob(["\uFEFF" + header.concat(rows).join("\n")], { type: "text/csv;charset=utf-8;" });
+      const blob = new Blob(["﻿" + header.concat(rows).join("
+")], { type: "text/csv;charset=utf-8;" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
       a.download = `가계부_${today}.csv`;
@@ -1773,8 +1917,10 @@
       if (!file) return;
       const reader = new FileReader();
       reader.onload = function(e) {
-        const lines = e.target.result.replace(/^\uFEFF/, "").split(/\r?\n/).filter(Boolean);
-        let added = 0, skipped = 0;
+        const lines = e.target.result.replace(/^﻿/, "").split(/?
+/).filter(Boolean);
+        const addedRows = [];
+        let skipped = 0;
 
         for (let i = 1; i < lines.length; i++) {
           const cols = parseCSVLine(lines[i]);
@@ -1795,14 +1941,15 @@
           );
           if (exists) { skipped++; continue; }
 
-          entries.push({ id: Date.now() + i + Math.random(), date, type, category, payment, item, amount });
-          added++;
+          const row = { id: Date.now() + i + Math.random(), date, type, category, payment, item, amount };
+          entries.push(row);
+          addedRows.push(row);
         }
 
-        saveEntries();
+        saveEntries(addedRows);
         render();
         if (document.getElementById("annualView").style.display === "block") renderAnnual();
-        alert(`${added}건 불러오기 완료! (중복 ${skipped}건 건너뜀)`);
+        alert(`${addedRows.length}건 불러오기 완료! (중복 ${skipped}건 건너뜀)`);
         event.target.value = "";
       };
       reader.readAsText(file, "UTF-8");
