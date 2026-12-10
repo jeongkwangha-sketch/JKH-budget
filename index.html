@@ -1290,8 +1290,7 @@
     }
 
     function resetAllEntries() {
-      if (!confirm("현재 기기와 클라우드/시트의 모든 거래 내역을 비울까요?
-(비운 뒤 CSV 불러오기로 다시 올릴 수 있습니다)")) return;
+      if (!confirm("현재 기기와 클라우드/시트의 모든 거래 내역을 비울까요?\n(비운 뒤 CSV 불러오기로 다시 올릴 수 있습니다)")) return;
       entries = [];
       saveEntries();
       render();
@@ -1530,8 +1529,7 @@
           `결제수단 후보: ${PAYMENTS.join(", ")}`,
           "반드시 아래 JSON 배열 형식으로만 반환하세요:",
           '[{"date":"YYYY-MM-DD","type":"지출 또는 수입","category":"후보 중 가장 적절한 1개","payment":"결제수단 후보 중 1개(불확실하면 기타)","amount":정수금액,"item":"가맹점명 또는 짧은 내역 설명"}]'
-        ].join("
-");
+        ].join("\n");
 
         const parts = [{ text: prompt }];
         images.forEach(img => {
@@ -1885,8 +1883,7 @@
       const rows = entries.map(e =>
         [e.date, e.type, e.category, e.payment || "기타", `"${String(e.item).replace(/"/g, '""')}"`, e.amount].join(",")
       );
-      const blob = new Blob(["﻿" + header.concat(rows).join("
-")], { type: "text/csv;charset=utf-8;" });
+      const blob = new Blob(["\uFEFF" + header.concat(rows).join("\n")], { type: "text/csv;charset=utf-8;" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
       a.download = `가계부_${today}.csv`;
@@ -1917,8 +1914,7 @@
       if (!file) return;
       const reader = new FileReader();
       reader.onload = function(e) {
-        const lines = e.target.result.replace(/^﻿/, "").split(/?
-/).filter(Boolean);
+        const lines = e.target.result.replace(/^\uFEFF/, "").split(/\r?\n/).filter(Boolean);
         const addedRows = [];
         let skipped = 0;
 
