@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>2027 상해 여행 · 7박 8일 포토북</title>
+  <title>2027 상해 여행 · 가족 공유 앨범</title>
   <style>
     :root {
       --bg: #faf7f2;
@@ -13,8 +13,6 @@
       --accent: #b84a39;
       --accent-soft: #f6e7e4;
       --border: #e6dfd5;
-      --danger: #b42318;
-      --danger-soft: #fef3f2;
     }
     * { box-sizing: border-box; }
     body {
@@ -99,19 +97,6 @@
       color: #fff;
       border-color: var(--text);
     }
-    .btn-danger-sm {
-      background: var(--danger-soft);
-      color: var(--danger);
-      border-color: #fecdca;
-      padding: 6px 10px;
-      font-size: 12px;
-      border-radius: 8px;
-    }
-    .btn-danger-sm:hover:not(:disabled) {
-      background: var(--danger);
-      color: #fff;
-      border-color: var(--danger);
-    }
     .btn-sm {
       padding: 6px 10px;
       font-size: 12px;
@@ -163,7 +148,7 @@
     .batch-bar.visible { display: flex; }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
       gap: 20px;
     }
     .card {
@@ -237,28 +222,36 @@
     }
     .card-title {
       margin: 0;
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 700;
       word-break: break-word;
     }
-    .card-desc {
+    .card-size {
       margin: 0;
-      font-size: 13px;
+      font-size: 12px;
       color: var(--muted);
-      flex: 1;
     }
     .card-actions {
       display: flex;
-      justify-content: space-between;
-      align-items: center;
+      justify-content: flex-end;
       gap: 8px;
       padding-top: 10px;
       border-top: 1px solid #f2ede6;
     }
+    .status-box {
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: 16px;
+      padding: 28px 20px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+      grid-column: 1 / -1;
+    }
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(15, 18, 16, 0.72);
+      background: rgba(15, 18, 16, 0.78);
       display: none;
       align-items: center;
       justify-content: center;
@@ -266,33 +259,8 @@
       z-index: 100;
     }
     .modal-backdrop.open { display: flex; }
-    .modal-box {
-      background: var(--surface);
-      border-radius: 18px;
-      max-width: 520px;
-      width: 100%;
-      padding: 22px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
-    }
-    .modal-box h2 { margin: 0 0 14px; font-size: 18px; }
-    .field { margin-bottom: 12px; }
-    .field label {
-      display: block;
-      font-size: 12px;
-      font-weight: 600;
-      margin-bottom: 5px;
-      color: var(--muted);
-    }
-    .field input, .field select, .field textarea {
-      width: 100%;
-      padding: 9px 11px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      font-size: 13px;
-      font-family: inherit;
-    }
     .lightbox-box {
-      max-width: 880px;
+      max-width: 900px;
       width: 100%;
       background: #181b19;
       color: #fff;
@@ -302,7 +270,7 @@
     }
     .lightbox-media {
       width: 100%;
-      max-height: 70vh;
+      max-height: 72vh;
       object-fit: contain;
       border-radius: 10px;
       background: #0f1110;
@@ -334,20 +302,19 @@
     <div class="top-bar">
       <div>
         <div class="sub-date">2027.01.12 – 2027.01.19 · 7박 8일</div>
-        <h1>2027 상해 여행</h1>
+        <h1>2027 상해 여행 · 가족 앨범</h1>
       </div>
       <div class="actions">
         <span class="count-badge">표시 중 <strong id="mediaCount">0</strong>개</span>
-        <button type="button" class="btn-primary" id="openUploadBtn">+ 사진·동영상 추가</button>
+        <button type="button" id="refreshBtn">목록 새로고침</button>
         <button type="button" id="toggleSelectModeBtn">선택 다운로드</button>
-        <button type="button" id="resetSampleBtn">기본 샘플 복원</button>
       </div>
     </div>
 
     <div class="day-tabs" id="dayTabs"></div>
 
     <div class="info-banner">
-      <span>사진과 동영상을 여러 장 함께 올릴 수 있습니다. (브라우저 IndexedDB 저장 기준)</span>
+      <span>GitHub 저장소의 <code>media/day1</code> ~ <code>media/day8</code> 폴더에 올라온 사진과 짧은 영상을 가족 모두 함께 볼 수 있습니다.</span>
       <strong id="currentDayLabel">전체 기록</strong>
     </div>
 
@@ -359,55 +326,18 @@
       </div>
       <div style="display:flex; gap:8px;">
         <button type="button" class="btn-primary btn-sm" id="downloadSelectedBtn" disabled>선택 항목 동시 다운로드</button>
-        <button type="button" class="btn-danger-sm" id="deleteSelectedBtn" disabled>선택 항목 삭제</button>
       </div>
     </div>
 
     <div class="grid" id="mediaGrid"></div>
 
     <footer>
-      <span>2027 Shanghai Family Photobook · 2027.01.12 – 01.19</span>
-      <span>항목을 클릭하면 크게 보거나 영상을 재생할 수 있습니다.</span>
+      <span>2027 Shanghai Family Trip · Shared Album</span>
+      <span>사진이나 영상을 누르면 크게 보고 재생·다운로드할 수 있습니다.</span>
     </footer>
   </div>
 
-  <!-- 사진·동영상 여러 개 추가 모달 -->
-  <div class="modal-backdrop" id="uploadModal">
-    <div class="modal-box">
-      <h2>사진·동영상 여러 개 추가</h2>
-      <div class="field">
-        <label for="uploadDay">여행 일차 선택</label>
-        <select id="uploadDay">
-          <option value="1/12 (1일차)">1/12 (1일차)</option>
-          <option value="1/13 (2일차)">1/13 (2일차)</option>
-          <option value="1/14 (3일차)">1/14 (3일차)</option>
-          <option value="1/15 (4일차)">1/15 (4일차)</option>
-          <option value="1/16 (5일차)">1/16 (5일차)</option>
-          <option value="1/17 (6일차)">1/17 (6일차)</option>
-          <option value="1/18 (7일차)">1/18 (7일차)</option>
-          <option value="1/19 (8일차)">1/19 (8일차)</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="uploadFiles">사진 또는 동영상 선택 (여러 개 동시 선택 가능)</label>
-        <input type="file" id="uploadFiles" accept="image/*,video/*" multiple />
-      </div>
-      <div class="field">
-        <label for="uploadTitlePrefix">공통 제목 접두사 (선택)</label>
-        <input type="text" id="uploadTitlePrefix" placeholder="예: 와이탄 야경" />
-      </div>
-      <div class="field">
-        <label for="uploadDesc">공통 메모 (선택)</label>
-        <textarea id="uploadDesc" rows="2" placeholder="사진이나 영상에 남길 설명을 입력하세요"></textarea>
-      </div>
-      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
-        <button type="button" id="cancelUploadBtn">취소</button>
-        <button type="button" class="btn-primary" id="saveUploadBtn">선택한 항목 추가</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 확대 보기 / 재생 모달 -->
+  <!-- 확대 보기 / 영상 재생 모달 -->
   <div class="modal-backdrop" id="lightboxModal">
     <div class="lightbox-box">
       <div id="lightboxMediaContainer"></div>
@@ -418,7 +348,6 @@
         </div>
         <div style="display:flex; gap:8px;">
           <button type="button" class="btn-sm" id="lightboxDownloadBtn">다운로드</button>
-          <button type="button" class="btn-danger-sm" id="lightboxDeleteBtn">삭제</button>
           <button type="button" class="btn-sm" id="closeLightboxBtn">닫기</button>
         </div>
       </div>
@@ -426,170 +355,142 @@
   </div>
 
   <script>
-    const DAYS = [
-      "전체",
-      "1/12 (1일차)",
-      "1/13 (2일차)",
-      "1/14 (3일차)",
-      "1/15 (4일차)",
-      "1/16 (5일차)",
-      "1/17 (6일차)",
-      "1/18 (7일차)",
-      "1/19 (8일차)"
+    const OWNER = "jeongkwangha-sketch";
+    const REPO = "JKH-budget";
+    const BRANCH = "main";
+    const CACHE_KEY = "shanghai_shared_media_v1";
+    const CACHE_TTL_MS = 3 * 60 * 1000; // 3분 캐시
+
+    const DAY_CONFIGS = [
+      { key: "all", folder: null, label: "전체" },
+      { key: "day1", folder: "media/day1", label: "1/12 (1일차)" },
+      { key: "day2", folder: "media/day2", label: "1/13 (2일차)" },
+      { key: "day3", folder: "media/day3", label: "1/14 (3일차)" },
+      { key: "day4", folder: "media/day4", label: "1/15 (4일차)" },
+      { key: "day5", folder: "media/day5", label: "1/16 (5일차)" },
+      { key: "day6", folder: "media/day6", label: "1/17 (6일차)" },
+      { key: "day7", folder: "media/day7", label: "1/18 (7일차)" },
+      { key: "day8", folder: "media/day8", label: "1/19 (8일차)" }
     ];
 
-    function makeSvgDataUrl(bg1, bg2, title) {
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">
-        <defs>
-          <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="${bg1}"/>
-            <stop offset="100%" stop-color="${bg2}"/>
-          </linearGradient>
-        </defs>
-        <rect width="800" height="600" fill="url(#g)"/>
-        <circle cx="620" cy="150" r="58" fill="#f28f6b" opacity="0.85"/>
-        <path d="M0 420 Q220 350 440 430 T800 400 L800 600 L0 600 Z" fill="#1e242b" opacity="0.55"/>
-        <text x="48" y="520" fill="#ffffff" font-size="30" font-family="sans-serif" font-weight="bold">${title}</text>
-      </svg>`;
-      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
-    }
+    const IMAGE_EXT = /\.(jpg|jpeg|png|gif|webp|avif)$/i;
+    const VIDEO_EXT = /\.(mp4|mov|webm|m4v)$/i;
 
-    const SAMPLE_MEDIA = [
-      {
-        id: "sample-1",
-        type: "image",
-        fileName: "shanghai-airport.svg",
-        day: "1/12 (1일차)",
-        title: "상해 공항",
-        desc: "상해 도착 후 입국 심사, 리무진 타고 숙소로 이동하는 사진들",
-        src: makeSvgDataUrl("#2f4858", "#86bbd8", "Shanghai Airport · 1/12")
-      },
-      {
-        id: "sample-2",
-        type: "image",
-        fileName: "maglev-express.svg",
-        day: "1/12 (1일차)",
-        title: "푸동 공항 도착 & 자기부상열차",
-        desc: "겨울 햇살이 맑았던 오후, 상해 도심으로 빠르게 들어가는 첫 이동.",
-        src: makeSvgDataUrl("#334e68", "#bcccdc", "Maglev Express · 1/12")
-      },
-      {
-        id: "sample-3",
-        type: "image",
-        fileName: "nanjing-road.svg",
-        day: "1/12 (1일차)",
-        title: "난징동루 저녁 산책",
-        desc: "체크인 후 가볍게 걸어 나온 거리. 붉은 간판 불빛이 여행 시작을 실감 나게 했다.",
-        src: makeSvgDataUrl("#4a2545", "#c95b48", "Nanjing Road Night · 1/12")
-      }
-    ];
-
-    let selectedDay = "전체";
-    let mediaList = [];
+    let selectedDayKey = "all";
+    let allItems = [];
+    let isLoading = false;
+    let loadError = "";
     let selectMode = false;
     let selectedIds = new Set();
-    let currentLightboxId = null;
+    let currentLightboxItem = null;
 
-    function openDb() {
-      return new Promise((resolve, reject) => {
-        const req = indexedDB.open("ShanghaiPhotobookDB", 2);
-        req.onupgradeneeded = () => {
-          const db = req.result;
-          if (!db.objectStoreNames.contains("photos")) {
-            db.createObjectStore("photos", { keyPath: "id" });
-          }
-        };
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-      });
+    function formatFileSize(bytes) {
+      if (!bytes && bytes !== 0) return "";
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
     }
 
-    async function loadMediaFromDb() {
-      const db = await openDb();
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction("photos", "readonly");
-        const store = tx.objectStore("photos");
-        const req = store.getAll();
-        req.onsuccess = async () => {
-          const items = req.result || [];
-          if (items.length === 0) {
-            await saveAllMediaToDb(SAMPLE_MEDIA);
-            resolve([...SAMPLE_MEDIA]);
-          } else {
-            items.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
-            resolve(items.map(item => ({ type: item.type || "image", ...item })));
-          }
-        };
-        req.onerror = () => reject(req.error);
-      });
+    function prettifyTitle(fileName) {
+      const noExt = fileName.replace(/\.[^/.]+$/, "");
+      return noExt.replace(/[_-]+/g, " ").trim() || fileName;
     }
 
-    async function saveAllMediaToDb(list) {
-      const db = await openDb();
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction("photos", "readwrite");
-        const store = tx.objectStore("photos");
-        store.clear();
-        list.forEach((item, idx) => {
-          store.put({ ...item, order: idx });
+    async function fetchFolderFiles(dayCfg) {
+      const apiUrl = `https://api.github.com/repos/${OWNER}/${REPO}/contents/${dayCfg.folder}?ref=${BRANCH}`;
+      const res = await fetch(apiUrl, { headers: { Accept: "application/vnd.github+json" } });
+
+      if (res.status === 404) {
+        // 폴더가 아직 생성되지 않은 일차는 빈 배열로 처리
+        return [];
+      }
+      if (!res.ok) {
+        throw new Error(`목록 조회 실패 (${res.status})`);
+      }
+
+      const data = await res.json();
+      if (!Array.isArray(data)) return [];
+
+      return data
+        .filter(entry => entry.type === "file" && (IMAGE_EXT.test(entry.name) || VIDEO_EXT.test(entry.name)))
+        .sort((a, b) => a.name.localeCompare(b.name, "ko"))
+        .map(entry => {
+          const isVideo = VIDEO_EXT.test(entry.name);
+          const rawUrl = `https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/${entry.path}`;
+          return {
+            id: entry.sha || entry.path,
+            dayKey: dayCfg.key,
+            dayLabel: dayCfg.label,
+            fileName: entry.name,
+            title: prettifyTitle(entry.name),
+            type: isVideo ? "video" : "image",
+            size: entry.size,
+            url: rawUrl
+          };
         });
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error);
-      });
     }
 
-    function inferExtension(item) {
-      if (item.fileName && item.fileName.includes(".")) {
-        return item.fileName.split(".").pop().toLowerCase();
+    async function loadAllMedia(forceRefresh = false) {
+      if (!forceRefresh) {
+        try {
+          const cachedRaw = sessionStorage.getItem(CACHE_KEY);
+          if (cachedRaw) {
+            const parsed = JSON.parse(cachedRaw);
+            if (Date.now() - parsed.ts < CACHE_TTL_MS && Array.isArray(parsed.items)) {
+              allItems = parsed.items;
+              renderAll();
+              return;
+            }
+          }
+        } catch (_) {}
       }
-      if (item.type === "video") return "mp4";
-      if (item.src.startsWith("data:image/png")) return "png";
-      if (item.src.startsWith("data:image/svg+xml")) return "svg";
-      return "jpg";
-    }
 
-    function downloadSingleItem(item, indexOffset = 0) {
-      return new Promise(resolve => {
-        setTimeout(() => {
-          const link = document.createElement("a");
-          link.href = item.src;
-          const safeName = (item.title || "shanghai-media").replace(/[\\/:*?"<>|]/g, "_");
-          const ext = inferExtension(item);
-          link.download = `${safeName}.${ext}`;
-          document.body.appendChild(link);
-          link.click();
-          document.body.removeChild(link);
-          resolve();
-        }, indexOffset * 250);
-      });
-    }
+      isLoading = true;
+      loadError = "";
+      renderGrid();
 
-    async function downloadBatch(items) {
-      if (!items || items.length === 0) return;
-      for (let i = 0; i < items.length; i++) {
-        await downloadSingleItem(items[i], i);
+      try {
+        const dayFolders = DAY_CONFIGS.filter(d => d.folder);
+        const results = await Promise.all(dayFolders.map(d => fetchFolderFiles(d)));
+        allItems = results.flat();
+        try {
+          sessionStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), items: allItems }));
+        } catch (_) {}
+      } catch (err) {
+        loadError = err.message || "파일 목록을 불러오지 못했습니다.";
+      } finally {
+        isLoading = false;
+        renderAll();
       }
     }
 
-    async function deleteItemById(id) {
-      const target = mediaList.find(p => p.id === id);
-      if (!target) return;
-      const ok = confirm(`"${target.title}" 항목을 삭제할까요?`);
-      if (!ok) return;
-
-      mediaList = mediaList.filter(p => p.id !== id);
-      selectedIds.delete(id);
-      await saveAllMediaToDb(mediaList);
-      if (currentLightboxId === id) {
-        closeLightbox();
-      }
-      renderAll();
+    function getFilteredItems() {
+      if (selectedDayKey === "all") return allItems;
+      return allItems.filter(item => item.dayKey === selectedDayKey);
     }
 
-    function getFilteredList() {
-      return selectedDay === "전체"
-        ? mediaList
-        : mediaList.filter(p => p.day === selectedDay);
+    async function triggerDownload(item, delayMs = 0) {
+      await new Promise(resolve => setTimeout(resolve, delayMs));
+      try {
+        const resp = await fetch(item.url);
+        const blob = await resp.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = blobUrl;
+        a.download = item.fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
+      } catch (_) {
+        window.open(item.url, "_blank", "noopener");
+      }
+    }
+
+    async function downloadSelected() {
+      const targets = allItems.filter(item => selectedIds.has(item.id));
+      for (let i = 0; i < targets.length; i++) {
+        await triggerDownload(targets[i], i * 250);
+      }
     }
 
     function updateBatchBar() {
@@ -597,22 +498,20 @@
       const btn = document.getElementById("toggleSelectModeBtn");
       btn.classList.toggle("btn-active-mode", selectMode);
       batchBar.classList.toggle("visible", selectMode);
-
       document.getElementById("selectedCount").textContent = selectedIds.size;
       document.getElementById("downloadSelectedBtn").disabled = selectedIds.size === 0;
-      document.getElementById("deleteSelectedBtn").disabled = selectedIds.size === 0;
     }
 
     function renderTabs() {
       const tabsEl = document.getElementById("dayTabs");
       tabsEl.innerHTML = "";
-      DAYS.forEach(day => {
+      DAY_CONFIGS.forEach(cfg => {
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.className = "day-tab" + (selectedDay === day ? " active" : "");
-        btn.textContent = day;
+        btn.className = "day-tab" + (selectedDayKey === cfg.key ? " active" : "");
+        btn.textContent = cfg.label;
         btn.onclick = () => {
-          selectedDay = day;
+          selectedDayKey = cfg.key;
           renderAll();
         };
         tabsEl.appendChild(btn);
@@ -621,15 +520,29 @@
 
     function renderGrid() {
       const gridEl = document.getElementById("mediaGrid");
-      const filtered = getFilteredList();
-
-      document.getElementById("mediaCount").textContent = filtered.length;
+      const activeCfg = DAY_CONFIGS.find(d => d.key === selectedDayKey) || DAY_CONFIGS[0];
       document.getElementById("currentDayLabel").textContent =
-        selectedDay === "전체" ? "전체 기록" : `${selectedDay} 기록`;
+        selectedDayKey === "all" ? "전체 기록" : `${activeCfg.label} 기록`;
 
+      if (isLoading) {
+        document.getElementById("mediaCount").textContent = "…";
+        gridEl.innerHTML = `<div class="status-box">GitHub 저장소에서 일차별 사진과 영상을 불러오는 중입니다...</div>`;
+        return;
+      }
+
+      if (loadError) {
+        document.getElementById("mediaCount").textContent = "0";
+        gridEl.innerHTML = `<div class="status-box">불러오기 오류: ${loadError}<br/><br/><button type="button" class="btn-primary" onclick="loadAllMedia(true)">다시 시도</button></div>`;
+        return;
+      }
+
+      const filtered = getFilteredItems();
+      document.getElementById("mediaCount").textContent = filtered.length;
       gridEl.innerHTML = "";
+
       if (filtered.length === 0) {
-        gridEl.innerHTML = `<p style="color:var(--muted);">이 날짜에 등록된 사진·동영상이 없습니다. 상단의 <strong>+ 사진·동영상 추가</strong> 버튼을 눌러 올려보세요.</p>`;
+        const folderHint = activeCfg.folder ? ` (<code>${activeCfg.folder}</code> 폴더)` : " (<code>media/day1</code> ~ <code>day8</code> 폴더)";
+        gridEl.innerHTML = `<div class="status-box">아직 등록된 사진이나 짧은 영상이 없습니다.${folderHint}에 파일을 올린 뒤 <strong>목록 새로고침</strong>을 눌러보세요.</div>`;
         updateBatchBar();
         return;
       }
@@ -640,41 +553,39 @@
         const card = document.createElement("article");
         card.className = "card" + (selectMode && isChecked ? " selected" : "");
 
-        const mediaHtml = isVideo
-          ? `<video src="${item.src}" preload="metadata" muted></video>`
-          : `<img src="${item.src}" alt="${item.title}" />`;
+        const mediaTag = isVideo
+          ? `<video src="${item.url}" preload="metadata" muted playsinline></video>`
+          : `<img src="${item.url}" alt="${item.title}" loading="lazy" />`;
 
-        const checkboxHtml = selectMode
+        const checkboxTag = selectMode
           ? `<input type="checkbox" class="select-check" ${isChecked ? "checked" : ""} aria-label="${item.title} 선택" />`
           : "";
 
         card.innerHTML = `
           <div class="thumb-wrap">
-            ${mediaHtml}
-            <span class="day-pill">${item.day}</span>
+            ${mediaTag}
+            <span class="day-pill">${item.dayLabel}</span>
             <span class="type-pill">${isVideo ? "동영상" : "사진"}</span>
-            ${checkboxHtml}
+            ${checkboxTag}
           </div>
           <div class="card-body">
-            <div class="card-meta">${item.day} · ${isVideo ? "동영상" : "사진"}</div>
+            <div class="card-meta">${item.dayLabel} · ${isVideo ? "동영상" : "사진"}</div>
             <h3 class="card-title">${item.title}</h3>
-            <p class="card-desc">${item.desc || ""}</p>
+            <p class="card-size">${item.fileName}${item.size ? ` · ${formatFileSize(item.size)}` : ""}</p>
             <div class="card-actions">
               <button type="button" class="btn-sm dl-btn">다운로드</button>
-              <button type="button" class="btn-danger-sm del-btn">삭제</button>
             </div>
           </div>
         `;
 
-        const thumb = card.querySelector(".thumb-wrap");
-        thumb.onclick = (e) => {
+        card.querySelector(".thumb-wrap").onclick = (e) => {
           if (e.target.classList.contains("select-check")) return;
           if (selectMode) {
             if (selectedIds.has(item.id)) selectedIds.delete(item.id);
             else selectedIds.add(item.id);
             renderAll();
           } else {
-            openLightbox(item.id);
+            openLightbox(item);
           }
         };
 
@@ -687,8 +598,7 @@
           };
         }
 
-        card.querySelector(".dl-btn").onclick = () => downloadSingleItem(item);
-        card.querySelector(".del-btn").onclick = () => deleteItemById(item.id);
+        card.querySelector(".dl-btn").onclick = () => triggerDownload(item);
         gridEl.appendChild(card);
       });
 
@@ -700,141 +610,48 @@
       renderGrid();
     }
 
-    function readFileAsDataUrl(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = () => reject(reader.error);
-        reader.readAsDataURL(file);
-      });
+    const lightboxModal = document.getElementById("lightboxModal");
+    function openLightbox(item) {
+      currentLightboxItem = item;
+      const container = document.getElementById("lightboxMediaContainer");
+      container.innerHTML = item.type === "video"
+        ? `<video class="lightbox-media" src="${item.url}" controls autoplay playsinline></video>`
+        : `<img class="lightbox-media" src="${item.url}" alt="${item.title}" />`;
+
+      document.getElementById("lightboxTitle").textContent = item.title;
+      document.getElementById("lightboxMeta").textContent =
+        `${item.dayLabel} · ${item.fileName}${item.size ? ` (${formatFileSize(item.size)})` : ""}`;
+      lightboxModal.classList.add("open");
     }
 
+    function closeLightbox() {
+      currentLightboxItem = null;
+      document.getElementById("lightboxMediaContainer").innerHTML = "";
+      lightboxModal.classList.remove("open");
+    }
+
+    document.getElementById("closeLightboxBtn").onclick = closeLightbox;
+    document.getElementById("lightboxDownloadBtn").onclick = () => {
+      if (currentLightboxItem) triggerDownload(currentLightboxItem);
+    };
+
+    document.getElementById("refreshBtn").onclick = () => loadAllMedia(true);
     document.getElementById("toggleSelectModeBtn").onclick = () => {
       selectMode = !selectMode;
       if (!selectMode) selectedIds.clear();
       renderAll();
     };
-
     document.getElementById("selectAllBtn").onclick = () => {
-      getFilteredList().forEach(item => selectedIds.add(item.id));
+      getFilteredItems().forEach(item => selectedIds.add(item.id));
       renderAll();
     };
-
     document.getElementById("clearSelectBtn").onclick = () => {
       selectedIds.clear();
       renderAll();
     };
+    document.getElementById("downloadSelectedBtn").onclick = downloadSelected;
 
-    document.getElementById("downloadSelectedBtn").onclick = async () => {
-      const targets = mediaList.filter(item => selectedIds.has(item.id));
-      await downloadBatch(targets);
-    };
-
-    document.getElementById("deleteSelectedBtn").onclick = async () => {
-      if (selectedIds.size === 0) return;
-      const ok = confirm(`선택한 ${selectedIds.size}개 항목을 모두 삭제할까요?`);
-      if (!ok) return;
-      mediaList = mediaList.filter(item => !selectedIds.has(item.id));
-      selectedIds.clear();
-      await saveAllMediaToDb(mediaList);
-      renderAll();
-    };
-
-    const uploadModal = document.getElementById("uploadModal");
-    document.getElementById("openUploadBtn").onclick = () => {
-      if (selectedDay !== "전체") {
-        document.getElementById("uploadDay").value = selectedDay;
-      }
-      uploadModal.classList.add("open");
-    };
-    document.getElementById("cancelUploadBtn").onclick = () => {
-      uploadModal.classList.remove("open");
-    };
-
-    document.getElementById("saveUploadBtn").onclick = async () => {
-      const files = Array.from(document.getElementById("uploadFiles").files || []);
-      if (files.length === 0) {
-        alert("추가할 사진이나 동영상을 한 개 이상 선택해 주세요.");
-        return;
-      }
-      const day = document.getElementById("uploadDay").value;
-      const prefix = document.getElementById("uploadTitlePrefix").value.trim();
-      const desc = document.getElementById("uploadDesc").value.trim();
-
-      const newItems = [];
-      for (let i = 0; i < files.length; i++) {
-        const file = files[i];
-        const isVideo = file.type.startsWith("video/") || /\.(mp4|mov|webm|m4v|avi)$/i.test(file.name);
-        const src = await readFileAsDataUrl(file);
-        const baseName = file.name.replace(/\.[^/.]+$/, "");
-        const title = prefix
-          ? (files.length > 1 ? `${prefix} (${i + 1})` : prefix)
-          : baseName;
-
-        newItems.push({
-          id: `${Date.now()}-${i}-${Math.random().toString(36).slice(2, 7)}`,
-          type: isVideo ? "video" : "image",
-          fileName: file.name,
-          day,
-          title,
-          desc: desc || `${day} 상해 여행 ${isVideo ? "동영상" : "사진"}`,
-          src
-        });
-      }
-
-      mediaList = [...mediaList, ...newItems];
-      await saveAllMediaToDb(mediaList);
-
-      document.getElementById("uploadFiles").value = "";
-      document.getElementById("uploadTitlePrefix").value = "";
-      document.getElementById("uploadDesc").value = "";
-      uploadModal.classList.remove("open");
-      selectedDay = day;
-      renderAll();
-    };
-
-    document.getElementById("resetSampleBtn").onclick = async () => {
-      const ok = confirm("현재 추가/삭제한 내용을 지우고 기본 샘플 3개로 되돌릴까요?");
-      if (!ok) return;
-      mediaList = [...SAMPLE_MEDIA];
-      selectedIds.clear();
-      await saveAllMediaToDb(mediaList);
-      selectedDay = "전체";
-      renderAll();
-    };
-
-    const lightboxModal = document.getElementById("lightboxModal");
-    function openLightbox(id) {
-      const item = mediaList.find(p => p.id === id);
-      if (!item) return;
-      currentLightboxId = id;
-      const container = document.getElementById("lightboxMediaContainer");
-      container.innerHTML = item.type === "video"
-        ? `<video class="lightbox-media" src="${item.src}" controls autoplay playsinline></video>`
-        : `<img class="lightbox-media" src="${item.src}" alt="${item.title}" />`;
-
-      document.getElementById("lightboxTitle").textContent = item.title;
-      document.getElementById("lightboxMeta").textContent = `${item.day} · ${item.desc || ""}`;
-      lightboxModal.classList.add("open");
-    }
-    function closeLightbox() {
-      currentLightboxId = null;
-      document.getElementById("lightboxMediaContainer").innerHTML = "";
-      lightboxModal.classList.remove("open");
-    }
-    document.getElementById("closeLightboxBtn").onclick = closeLightbox;
-    document.getElementById("lightboxDownloadBtn").onclick = () => {
-      const item = mediaList.find(p => p.id === currentLightboxId);
-      if (item) downloadSingleItem(item);
-    };
-    document.getElementById("lightboxDeleteBtn").onclick = () => {
-      if (currentLightboxId) deleteItemById(currentLightboxId);
-    };
-
-    (async () => {
-      mediaList = await loadMediaFromDb();
-      renderAll();
-    })();
+    loadAllMedia(false);
   </script>
 </body>
 </html>
