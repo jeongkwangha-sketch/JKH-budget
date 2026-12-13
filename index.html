@@ -3,52 +3,75 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>나만의 가계부</title>
+  <title>하린이네 뽀짝 가계부 🦝🧡</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      --bg: #f6f7f9;
+      --bg: #fff8f3;
       --card: #ffffff;
-      --text: #1f2937;
-      --muted: #6b7280;
-      --border: #e5e7eb;
-      --input-bg: #ffffff;
-      --btn-bg: #f3f4f6;
-      --btn-hover: #e5e7eb;
-      --primary: #111827;
+      --text: #3b2f2f;
+      --muted: #8a756b;
+      --border: #f3dfd3;
+      --input-bg: #fffdfb;
+      --btn-bg: #ffefe5;
+      --btn-hover: #ffe0cc;
+      --primary: #ff7a59;
       --primary-text: #ffffff;
-      --income: #2563eb;
-      --expense: #dc2626;
-      --ok: #16a34a;
-      --warn: #d97706;
-      --ai: #4f46e5;
-      --ai-bg: #eef2ff;
+      --accent-capy: #d49a6a;
+      --accent-panda: #ff6b4a;
+      --income: #2b7de9;
+      --expense: #e04f5f;
+      --ok: #28a775;
+      --warn: #f09d26;
+      --ai: #8b5cf6;
+      --ai-bg: #f3e8ff;
+      --shadow: 0 8px 24px rgba(180, 120, 90, 0.08);
     }
     body.dark {
-      --bg: #111827;
-      --card: #1f2937;
-      --text: #f3f4f6;
-      --muted: #9ca3af;
-      --border: #374151;
-      --input-bg: #111827;
-      --btn-bg: #374151;
-      --btn-hover: #4b5563;
-      --primary: #f3f4f6;
-      --primary-text: #111827;
-      --ai: #818cf8;
-      --ai-bg: #1e1b4b;
+      --bg: #1c1618;
+      --card: #282023;
+      --text: #fceee8;
+      --muted: #b89f96;
+      --border: #3f3236;
+      --input-bg: #1c1618;
+      --btn-bg: #362a2e;
+      --btn-hover: #47373d;
+      --primary: #ff8c6e;
+      --primary-text: #1c1618;
+      --income: #60a5fa;
+      --expense: #fb7185;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --ai: #a78bfa;
+      --ai-bg: #2e2347;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
     }
     * { box-sizing: border-box; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
-      background: var(--bg);
+      background: radial-gradient(circle at top right, #fff0e5 0%, var(--bg) 55%);
       color: var(--text);
       max-width: 720px;
-      margin: 28px auto;
-      padding: 0 16px 48px;
+      margin: 24px auto;
+      padding: 0 16px 56px;
       transition: background 0.2s, color 0.2s;
     }
-    h2 { margin: 0; font-size: 22px; }
+    body.dark {
+      background: radial-gradient(circle at top right, #2d2025 0%, var(--bg) 55%);
+    }
+    h2 { margin: 0; font-size: 22px; letter-spacing: -0.3px; }
+    .hero-mascot {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--btn-bg);
+      border: 1.5px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
     .top-bar {
       display: flex;
       justify-content: space-between;
@@ -60,28 +83,30 @@
     .title-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .sync-badge {
       font-size: 11px;
-      padding: 3px 8px;
+      padding: 4px 10px;
       border-radius: 999px;
       background: var(--btn-bg);
       color: var(--muted);
-      font-weight: 600;
+      font-weight: 700;
+      border: 1px solid var(--border);
     }
-    .sync-badge.ok { background: #dcfce7; color: #166534; }
-    .sync-badge.err { background: #fee2e2; color: #991b1b; }
-    body.dark .sync-badge.ok { background: #14532d; color: #bbf7d0; }
-    body.dark .sync-badge.err { background: #7f1d1d; color: #fecaca; }
+    .sync-badge.ok { background: #dcfce7; color: #166534; border-color: #86efac; }
+    .sync-badge.err { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+    body.dark .sync-badge.ok { background: #14532d; color: #bbf7d0; border-color: #166534; }
+    body.dark .sync-badge.err { background: #7f1d1d; color: #fecaca; border-color: #991b1b; }
 
     .top-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
     .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
     .tab-btn {
-      padding: 8px 16px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
+      padding: 9px 18px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
       background: var(--card);
       color: var(--text);
       font-size: 14px;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
+      box-shadow: var(--shadow);
     }
     .tab-btn.active {
       background: var(--primary);
@@ -90,10 +115,11 @@
     }
     .card {
       background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
+      border: 1.5px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
       margin-bottom: 14px;
+      box-shadow: var(--shadow);
     }
     .sync-panel, .pin-panel { display: none; }
     .sync-row {
@@ -111,7 +137,7 @@
     .sync-section {
       padding-bottom: 12px;
       margin-bottom: 12px;
-      border-bottom: 1px solid var(--border);
+      border-bottom: 1px dashed var(--border);
     }
     .month-row {
       display: flex;
@@ -119,6 +145,11 @@
       align-items: center;
       gap: 10px;
       margin-bottom: 14px;
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 14px;
+      box-shadow: var(--shadow);
     }
     .summary {
       display: grid;
@@ -134,51 +165,54 @@
     }
     .sum-box {
       background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 18px;
+      padding: 14px 10px;
       text-align: center;
+      box-shadow: var(--shadow);
     }
-    .sum-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
-    .sum-val { font-size: 16px; font-weight: 700; }
+    .sum-label { font-size: 12px; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
+    .sum-val { font-size: 16px; font-weight: 800; }
     .income-text { color: var(--income); }
     .expense-text { color: var(--expense); }
     .ok-text { color: var(--ok); }
 
     .fav-box {
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 12px;
-      margin-bottom: 12px;
+      border-bottom: 1.5px dashed var(--border);
+      padding-bottom: 14px;
+      margin-bottom: 14px;
     }
     .fav-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 8px;
+      margin-bottom: 10px;
       font-size: 13px;
-      font-weight: 600;
+      font-weight: 700;
     }
     .fav-chips {
       display: flex;
-      gap: 6px;
+      gap: 7px;
       flex-wrap: wrap;
     }
     .fav-chip {
-      padding: 6px 10px;
+      padding: 7px 12px;
       font-size: 13px;
       border-radius: 999px;
       background: var(--btn-bg);
-      border: 1px solid var(--border);
+      border: 1.5px solid var(--border);
       cursor: pointer;
+      font-weight: 600;
+      transition: transform 0.12s, background 0.15s;
     }
-    .fav-chip:hover { background: var(--btn-hover); }
+    .fav-chip:hover { background: var(--btn-hover); transform: translateY(-1px); }
     .fav-edit-box {
       display: none;
       margin-top: 10px;
-      padding: 10px;
-      border-radius: 8px;
+      padding: 12px;
+      border-radius: 14px;
       background: var(--bg);
-      border: 1px solid var(--border);
+      border: 1.5px solid var(--border);
     }
 
     .collapse-head {
@@ -188,12 +222,12 @@
       cursor: pointer;
       user-select: none;
       font-size: 14px;
-      font-weight: 600;
+      font-weight: 700;
     }
     .collapse-arrow {
       font-size: 12px;
       color: var(--muted);
-      font-weight: 500;
+      font-weight: 600;
     }
 
     .budget-row {
@@ -201,13 +235,13 @@
       justify-content: space-between;
       align-items: center;
       gap: 8px;
-      margin-bottom: 8px;
+      margin-bottom: 10px;
       font-size: 13px;
       flex-wrap: wrap;
     }
     .progress-track {
       width: 100%;
-      height: 10px;
+      height: 12px;
       background: var(--border);
       border-radius: 999px;
       overflow: hidden;
@@ -216,6 +250,7 @@
       height: 100%;
       width: 0%;
       background: var(--ok);
+      border-radius: 999px;
       transition: width 0.25s, background 0.25s;
     }
 
@@ -233,7 +268,7 @@
       flex-wrap: wrap;
     }
     .mom-divider {
-      border-top: 1px solid var(--border);
+      border-top: 1px dashed var(--border);
       padding-top: 8px;
       margin-top: 2px;
     }
@@ -253,8 +288,8 @@
 
     .chart-wrap { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
     .donut {
-      width: 130px;
-      height: 130px;
+      width: 132px;
+      height: 132px;
       border-radius: 50%;
       background: var(--border);
       position: relative;
@@ -290,34 +325,36 @@
       margin-bottom: 8px;
     }
     input, select, button {
-      padding: 9px 11px;
+      padding: 9px 12px;
       font-size: 14px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
       background: var(--input-bg);
       color: var(--text);
     }
-    button { background: var(--btn-bg); cursor: pointer; font-weight: 500; }
+    button { background: var(--btn-bg); cursor: pointer; font-weight: 600; }
     button:hover { background: var(--btn-hover); }
     button:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn-primary {
       background: var(--primary);
       color: var(--primary-text);
       border-color: var(--primary);
+      border-radius: 14px;
+      font-weight: 700;
     }
-    .btn-primary:hover { opacity: 0.9; background: var(--primary); }
+    .btn-primary:hover { opacity: 0.92; background: var(--primary); }
     .btn-ai {
       background: var(--ai-bg);
       color: var(--ai);
-      border: 1px solid var(--ai);
-      font-weight: 600;
+      border: 1.5px solid var(--ai);
+      font-weight: 700;
       position: relative;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      padding: 9px 11px;
+      padding: 9px 12px;
       font-size: 14px;
-      border-radius: 8px;
+      border-radius: 12px;
       cursor: pointer;
       overflow: hidden;
     }
@@ -329,7 +366,7 @@
       opacity: 0;
       cursor: pointer;
     }
-    .btn-sm { padding: 4px 8px; font-size: 12px; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 10px; }
     .btn-del { color: var(--expense); }
 
     .ai-bar {
@@ -340,12 +377,12 @@
       align-items: center;
     }
     .ai-bar .btn-ai { flex: 1; min-width: 220px; }
-    .ai-status { font-size: 12px; margin-bottom: 8px; color: var(--ai); display: none; }
+    .ai-status { font-size: 12px; margin-bottom: 8px; color: var(--ai); display: none; font-weight: 600; }
     .ai-key-box {
       background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px;
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
       margin-bottom: 10px;
       font-size: 12px;
       display: none;
@@ -362,8 +399,8 @@
       justify-content: space-between;
       align-items: center;
       gap: 8px;
-      padding: 10px 4px;
-      border-bottom: 1px solid var(--border);
+      padding: 11px 4px;
+      border-bottom: 1px dashed var(--border);
       font-size: 14px;
     }
     li:last-child { border-bottom: none; }
@@ -371,7 +408,7 @@
     .item-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 
     .fixed-row { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
-    .fixed-row button { flex: 1; min-width: 160px; }
+    .fixed-row button { flex: 1; min-width: 160px; border-radius: 16px; padding: 10px 14px; }
     .fixed-panel { display: none; margin-bottom: 14px; }
 
     .annual-bars {
@@ -398,15 +435,15 @@
       width: 100%;
       justify-content: center;
     }
-    .bar { width: 40%; max-width: 12px; border-radius: 3px 3px 0 0; min-height: 2px; }
+    .bar { width: 40%; max-width: 12px; border-radius: 5px 5px 0 0; min-height: 2px; }
     .bar-in { background: var(--income); }
     .bar-out { background: var(--expense); }
     .bar-label { font-size: 11px; color: var(--muted); }
 
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: right; }
+    th, td { padding: 8px 6px; border-bottom: 1px dashed var(--border); text-align: right; }
     th:first-child, td:first-child { text-align: left; }
-    th { color: var(--muted); font-weight: 600; }
+    th { color: var(--muted); font-weight: 700; }
 
     .lock-overlay {
       position: fixed;
@@ -420,12 +457,13 @@
     }
     .lock-box {
       background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 24px;
+      border: 2px solid var(--border);
+      border-radius: 24px;
+      padding: 26px;
       width: 100%;
       max-width: 320px;
       text-align: center;
+      box-shadow: var(--shadow);
     }
     .lock-input {
       width: 100%;
@@ -449,24 +487,25 @@
   <!-- 앱 잠금 오버레이 -->
   <div class="lock-overlay" id="lockOverlay">
     <div class="lock-box">
-      <div style="font-size:28px; margin-bottom:6px;">🔒</div>
-      <div style="font-size:18px; font-weight:700;">나만의 가계부</div>
-      <div style="font-size:13px; color:var(--muted); margin-top:4px;">4자리 PIN을 입력하세요</div>
+      <div style="font-size:34px; margin-bottom:6px;">🦝🔒🧡</div>
+      <div style="font-size:18px; font-weight:800;">하린이네 뽀짝 가계부</div>
+      <div style="font-size:13px; color:var(--muted); margin-top:4px;">카피바라가 지키는 4자리 PIN을 입력하세요</div>
       <input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" class="lock-input" id="unlockInput" placeholder="••••" oninput="handleUnlockInput()" onkeydown="if(event.key==='Enter') unlockApp()" />
-      <button class="btn-primary" style="width:100%;" onclick="unlockApp()">잠금 해제</button>
+      <button class="btn-primary" style="width:100%;" onclick="unlockApp()">잠금 해제 🍊</button>
       <div id="unlockErr" style="font-size:12px; color:var(--expense); margin-top:8px;"></div>
     </div>
   </div>
 
   <div class="top-bar">
     <div class="title-wrap">
-      <h2>나만의 가계부</h2>
+      <h2>🦝 하린이네 가계부</h2>
+      <span class="hero-mascot">🧡 레서판다 &amp; 카피바라</span>
       <span class="sync-badge" id="syncBadge">로컬 모드</span>
     </div>
     <div class="top-actions">
       <button onclick="toggleSyncPanel()">☁️ 동기화</button>
-      <button onclick="exportCSV()">CSV 내보내기</button>
-      <button onclick="document.getElementById('csvInput').click()">CSV 불러오기</button>
+      <button onclick="exportCSV()">📤 CSV</button>
+      <button onclick="document.getElementById('csvInput').click()">📥 CSV</button>
       <input type="file" id="csvInput" accept=".csv" style="display:none" onchange="importCSV(event)" />
       <button id="pinBtn" onclick="togglePinPanel()">🔓 잠금</button>
       <button id="darkBtn" onclick="toggleDark()">🌙</button>
@@ -475,8 +514,8 @@
 
   <!-- 앱 잠금(PIN) 설정 패널 -->
   <div class="card pin-panel" id="pinPanel">
-    <div style="font-size:14px; font-weight:600; margin-bottom:8px;">🔒 앱 잠금 (4자리 숫자 PIN)</div>
-    <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">이 기기에서 가계부를 열 때 4자리 PIN으로 잠급니다.</div>
+    <div style="font-size:14px; font-weight:700; margin-bottom:8px;">🔒 카피바라 보안 잠금 (4자리 숫자 PIN)</div>
+    <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">이 기기에서 가계부를 열 때 4자리 PIN으로 안전하게 잠급니다.</div>
     <div class="sync-actions">
       <input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" id="newPinInput" placeholder="4자리 숫자 입력" style="width:150px;" />
       <button class="btn-primary btn-sm" onclick="savePin()">PIN 저장</button>
@@ -488,13 +527,12 @@
 
   <!-- 클라우드 동기화 및 데이터 관리 패널 -->
   <div class="card sync-panel" id="syncPanel">
-    <!-- 1. Google Sheets (Apps Script) 동기화 -->
     <div class="sync-section">
-      <div style="font-size:14px; font-weight:600; margin-bottom:6px;">📊 Google Drive 월간 가계부 시트 동기화</div>
-      <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">Apps Script 웹 앱 URL을 저장하면 입력·수정·삭제 시 Google 시트(CSV내보내기 탭)와 자동 동기화됩니다.</div>
+      <div style="font-size:14px; font-weight:700; margin-bottom:6px;">🍊 Google Drive 월간 가계부 시트 동기화</div>
+      <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">Apps Script 웹 앱 URL을 저장하면 입력·수정·삭제 시 Google 시트(거래 탭)와 자동 동기화됩니다.</div>
       <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
         <input type="url" id="gasUrlInput" placeholder="https://script.google.com/macros/s/.../exec" style="flex:1; min-width:220px;" />
-        <button class="btn-primary btn-sm" onclick="saveGasUrl()">URL 저장 & 연결</button>
+        <button class="btn-primary btn-sm" onclick="saveGasUrl()">URL 저장 &amp; 연결</button>
         <button class="btn-sm btn-del" onclick="clearGasUrl()">연결 해제</button>
       </div>
       <div class="sync-actions">
@@ -503,9 +541,8 @@
       </div>
     </div>
 
-    <!-- 2. 기존 Supabase 동기화 -->
     <div class="sync-section">
-      <div style="font-size:14px; font-weight:600; margin-bottom:8px;">☁️ Supabase 실시간 동기화 (선택)</div>
+      <div style="font-size:14px; font-weight:700; margin-bottom:8px;">☁️ Supabase 실시간 동기화 (선택)</div>
       <div class="sync-row">
         <input type="text" id="sbUrl" placeholder="Supabase Project URL (https://...)" />
         <input type="password" id="sbKey" placeholder="Supabase anon public 키" />
@@ -516,7 +553,7 @@
           <input type="password" id="sbPassword" placeholder="비밀번호 (6자 이상)" />
         </div>
         <div class="sync-actions">
-          <button class="btn-primary btn-sm" onclick="cloudSignIn()">로그인 & 동기화 시작</button>
+          <button class="btn-primary btn-sm" onclick="cloudSignIn()">로그인 &amp; 동기화 시작</button>
           <button class="btn-sm" onclick="cloudSignUp()">새 계정 가입</button>
         </div>
       </div>
@@ -538,28 +575,28 @@
   </div>
 
   <div class="tabs">
-    <button class="tab-btn active" id="tabMonthly" onclick="switchTab('monthly')">월간 가계부</button>
-    <button class="tab-btn" id="tabAnnual" onclick="switchTab('annual')">연간 요약</button>
+    <button class="tab-btn active" id="tabMonthly" onclick="switchTab('monthly')">🦝 월간 가계부</button>
+    <button class="tab-btn" id="tabAnnual" onclick="switchTab('annual')">🍊 연간 요약</button>
   </div>
 
   <!-- 월간 뷰 -->
   <div id="monthlyView">
     <div class="month-row">
-      <label for="monthFilter" style="font-size:14px; font-weight:600;">조회 월</label>
+      <label for="monthFilter" style="font-size:14px; font-weight:700;">🗓️ 조회 월</label>
       <input type="month" id="monthFilter" onchange="render()" />
     </div>
 
     <div class="summary">
       <div class="sum-box">
-        <div class="sum-label">총 수입</div>
+        <div class="sum-label">💎 총 수입</div>
         <div class="sum-val income-text" id="totalIncome">0원</div>
       </div>
       <div class="sum-box">
-        <div class="sum-label">총 지출</div>
+        <div class="sum-label">🦝 총 지출</div>
         <div class="sum-val expense-text" id="totalExpense">0원</div>
       </div>
       <div class="sum-box">
-        <div class="sum-label">잔액</div>
+        <div class="sum-label">🧡 잔액</div>
         <div class="sum-val" id="balance">0원</div>
       </div>
     </div>
@@ -568,16 +605,16 @@
     <div class="card">
       <div class="fav-box">
         <div class="fav-header">
-          <span>⚡ 1초 빠른 입력</span>
+          <span>⚡ 1초 뽀짝 빠른 입력</span>
           <button type="button" class="btn-sm" onclick="toggleFavEdit()">⚙️ 편집</button>
         </div>
         <div class="fav-chips" id="favChips"></div>
         <div class="fav-edit-box" id="favEditBox">
-          <div style="font-size:12px; font-weight:600; margin-bottom:6px;">새 즐겨찾기 버튼 추가</div>
+          <div style="font-size:12px; font-weight:700; margin-bottom:6px;">새 즐겨찾기 버튼 추가</div>
           <div class="grid-2">
             <select id="favCat"></select>
             <select id="favPay"></select>
-            <input type="text" id="favItem" placeholder="이름 (예: 🥐 빵)" />
+            <input type="text" id="favItem" placeholder="이름 (예: 🍊 귤 간식)" />
             <input type="number" id="favAmount" placeholder="금액 (예: 5000)" />
           </div>
           <button type="button" class="btn-primary btn-sm" style="width:100%; margin-bottom:8px;" onclick="addFavorite()">즐겨찾기 추가</button>
@@ -610,8 +647,8 @@
       <div class="grid-2">
         <input type="date" id="date" />
         <select id="type" onchange="updateCategories()">
-          <option value="지출">지출</option>
-          <option value="수입">수입</option>
+          <option value="지출">🦝 지출</option>
+          <option value="수입">💎 수입</option>
         </select>
         <select id="category"></select>
         <select id="payment"></select>
@@ -619,18 +656,18 @@
         <input type="text" id="item" placeholder="설명 (예: 점심, 급여)" />
       </div>
       <div style="display:flex; gap:8px;">
-        <button class="btn-primary" id="submitBtn" style="flex:1;" onclick="submitEntry()">추가</button>
+        <button class="btn-primary" id="submitBtn" style="flex:1;" onclick="submitEntry()">🧡 쏙 추가하기</button>
         <button id="cancelEditBtn" style="display:none;" onclick="cancelEdit()">취소</button>
       </div>
     </div>
 
     <div class="fixed-row">
-      <button onclick="applyFixedExpenses()">이번 달 고정 지출 자동 입력</button>
-      <button onclick="toggleFixedPanel()">고정 지출 목록 설정</button>
+      <button onclick="applyFixedExpenses()">🍊 이번 달 고정 지출 자동 입력</button>
+      <button onclick="toggleFixedPanel()">🌿 고정 지출 목록 설정</button>
     </div>
 
     <div class="card fixed-panel" id="fixedPanel">
-      <div style="font-size:14px; font-weight:600; margin-bottom:8px;">고정 지출 관리</div>
+      <div style="font-size:14px; font-weight:700; margin-bottom:8px;">🌿 고정 지출 관리</div>
       <div class="grid-2">
         <select id="fixCat"></select>
         <select id="fixPay"></select>
@@ -644,20 +681,20 @@
     <div class="card">
       <div class="budget-row">
         <div>
-          <span>월 목표 예산: </span>
-          <input type="number" id="budgetInput" placeholder="예: 3000000" style="width:140px; padding:5px 8px;" onchange="saveBudget()" />
+          <span>🧡 월 목표 예산: </span>
+          <input type="number" id="budgetInput" placeholder="예: 9000000" style="width:140px; padding:6px 10px;" onchange="saveBudget()" />
         </div>
-        <span id="budgetStatus" style="color:var(--muted);">목표 미설정</span>
+        <span id="budgetStatus" style="color:var(--muted); font-weight:600;">목표 미설정</span>
       </div>
       <div class="progress-track">
         <div class="progress-fill" id="budgetBar"></div>
       </div>
     </div>
 
-    <!-- 상세 소비 분석 리포트 (접기/펼치기) -->
+    <!-- 상세 소비 분석 리포트 -->
     <div class="card">
       <div class="collapse-head" onclick="toggleSection('momBody', 'momArrow')">
-        <span>📊 소비 분석 리포트</span>
+        <span>🦝 소비 분석 리포트</span>
         <span class="collapse-arrow" id="momArrow">▶ 펼치기</span>
       </div>
       <div id="momBody" style="display:none; margin-top:10px;">
@@ -665,10 +702,10 @@
       </div>
     </div>
 
-    <!-- 카테고리별 지출 비율 차트 (접기/펼치기) -->
+    <!-- 카테고리별 지출 비율 차트 -->
     <div class="card">
       <div class="collapse-head" onclick="toggleSection('chartBody', 'chartArrow')">
-        <span>📈 카테고리별 지출 비율</span>
+        <span>🍊 카테고리별 지출 비율</span>
         <span class="collapse-arrow" id="chartArrow">▶ 펼치기</span>
       </div>
       <div id="chartBody" style="display:none; margin-top:10px;">
@@ -681,7 +718,7 @@
 
     <div class="card">
       <div class="filter-row">
-        <input type="text" id="searchInput" placeholder="설명 검색..." oninput="render()" />
+        <input type="text" id="searchInput" placeholder="🔍 설명 검색..." oninput="render()" />
         <select id="catFilter" onchange="render()">
           <option value="">전체 카테고리</option>
         </select>
@@ -693,36 +730,36 @@
   <!-- 연간 요약 뷰 -->
   <div id="annualView" style="display:none;">
     <div class="month-row">
-      <label for="yearFilter" style="font-size:14px; font-weight:600;">조회 연도</label>
+      <label for="yearFilter" style="font-size:14px; font-weight:700;">🗓️ 조회 연도</label>
       <select id="yearFilter" onchange="renderAnnual()"></select>
     </div>
 
     <div class="summary-4">
       <div class="sum-box">
-        <div class="sum-label">연간 수입</div>
+        <div class="sum-label">💎 연간 수입</div>
         <div class="sum-val income-text" id="annIncome">0원</div>
       </div>
       <div class="sum-box">
-        <div class="sum-label">연간 지출</div>
+        <div class="sum-label">🦝 연간 지출</div>
         <div class="sum-val expense-text" id="annExpense">0원</div>
       </div>
       <div class="sum-box">
-        <div class="sum-label">순저축</div>
+        <div class="sum-label">🧡 순저축</div>
         <div class="sum-val" id="annSavings">0원</div>
       </div>
       <div class="sum-box">
-        <div class="sum-label">저축률</div>
+        <div class="sum-label">🌿 저축률</div>
         <div class="sum-val" id="annRate">0%</div>
       </div>
     </div>
 
     <div class="card">
-      <div style="font-size:14px; font-weight:600;">월별 수입(파랑)·지출(빨강) 흐름</div>
+      <div style="font-size:14px; font-weight:700;">🍊 월별 수입(파랑)·지출(빨강) 흐름</div>
       <div class="annual-bars" id="annualBars"></div>
     </div>
 
     <div class="card">
-      <div style="font-size:14px; font-weight:600; margin-bottom:8px;">월별 상세 요약</div>
+      <div style="font-size:14px; font-weight:700; margin-bottom:8px;">🦝 월별 상세 요약</div>
       <table>
         <thead>
           <tr>
@@ -756,12 +793,12 @@
       "하나카드", "계좌이체", "현금", "카카오페이",
       "네이버페이", "토스 페이", "하나트래블로그", "동백전", "기타"
     ];
-    const COLORS = ["#2563eb", "#dc2626", "#16a34a", "#d97706", "#7c3aed", "#0891b2", "#db2777", "#6b7280"];
+    const COLORS = ["#ff7a59", "#3b82f6", "#10b981", "#f59e0b", "#8b5cf6", "#06b6d4", "#ec4899", "#9ca3af"];
     const GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
     const DEFAULT_FAVORITES = [
-      { id: 1, category: "음식", payment: "하나카드", item: "🍱 점심", amount: 10000 },
-      { id: 2, category: "음식", payment: "하나카드", item: "☕ 커피", amount: 4500 },
-      { id: 3, category: "교통", payment: "하나카드", item: "🚌 교통비", amount: 1500 }
+      { id: 1, category: "음식", payment: "하나카드", item: "🦝 점심", amount: 10000 },
+      { id: 2, category: "음식", payment: "하나카드", item: "🍊 커피/간식", amount: 4500 },
+      { id: 3, category: "교통", payment: "하나카드", item: "🌿 교통비", amount: 1500 }
     ];
 
     function normalizeDate(str) {
@@ -806,7 +843,6 @@
       arrow.textContent = isHidden ? "▼ 접기" : "▶ 펼치기";
     }
 
-    // === 1초 빠른 입력 (즐겨찾기) ===
     function renderFavorites() {
       const chips = document.getElementById("favChips");
       const editList = document.getElementById("favEditList");
@@ -868,10 +904,9 @@
       entries.push(newEntry);
       saveEntries([newEntry]);
       render();
-      showAiStatus(`⚡ [${f.item} ${f.amount.toLocaleString()}원] 오늘 날짜로 바로 입력되었습니다!`);
+      showAiStatus(`🦝 [${f.item} ${f.amount.toLocaleString()}원] 오늘 날짜로 쏙 입력됐어요!`);
     }
 
-    // === 앱 잠금 (PIN) ===
     function updatePinUI() {
       const hasPin = Boolean(localStorage.getItem("appPin"));
       document.getElementById("pinBtn").textContent = hasPin ? "🔒 잠금" : "🔓 잠금";
@@ -974,7 +1009,6 @@
     initDropdowns();
     renderFavorites();
 
-    // === Google Apps Script (월간 가계부 시트) 동기화 ===
     document.getElementById("gasUrlInput").value = localStorage.getItem("gasWebAppUrl") || "";
 
     function getGasUrl() {
@@ -1021,7 +1055,7 @@
         localStorage.setItem("expenses", JSON.stringify(entries));
         render();
         if (document.getElementById("annualView").style.display === "block") renderAnnual();
-        setSyncBadge("📊 시트 동기화됨", "ok");
+        setSyncBadge("🍊 시트 동기화됨", "ok");
         if (showMessage) setSyncMsg(`✅ Google 시트에서 ${entries.length}건의 내역을 불러왔습니다.`);
       } catch (err) {
         setSyncBadge("⚠️ 시트 오류", "err");
@@ -1041,7 +1075,7 @@
         });
         const json = await res.json();
         if (json.status !== "success") throw new Error(json.message || "추가 실패");
-        setSyncBadge("📊 시트 동기화됨", "ok");
+        setSyncBadge("🍊 시트 동기화됨", "ok");
       } catch (err) {
         setSyncBadge("⚠️ 시트 오류", "err");
         setSyncMsg(`시트 추가 실패: ${err.message}`, true);
@@ -1060,7 +1094,7 @@
         });
         const json = await res.json();
         if (json.status !== "success") throw new Error(json.message || "동기화 실패");
-        setSyncBadge("📊 시트 동기화됨", "ok");
+        setSyncBadge("🍊 시트 동기화됨", "ok");
         if (showMessage) setSyncMsg(`✅ 현재 앱의 ${entries.length}건 내역이 Google 시트에 반영되었습니다.`);
       } catch (err) {
         setSyncBadge("⚠️ 시트 오류", "err");
@@ -1068,7 +1102,6 @@
       }
     }
 
-    // === 클라우드 동기화 & 데이터 정리 (Supabase) ===
     let sbClient = null;
     let cloudUser = null;
     let realtimeChannel = null;
@@ -1305,7 +1338,6 @@
       pushToCloud(false);
     }
 
-    // === 상세 소비 분석 리포트 ===
     function getPrevMonth(ym) {
       const [y, m] = ym.split("-").map(Number);
       if (m === 1) return `${y - 1}-12`;
@@ -1389,7 +1421,7 @@
         const top3 = [...expenseRows].sort((a, b) => b.amount - a.amount).slice(0, 3);
         lines.push(`
           <div class="mom-divider">
-            <div style="font-weight:600; margin-bottom:2px;">이번 달 큰 지출 TOP ${top3.length}</div>
+            <div style="font-weight:600; margin-bottom:2px;">🦝 이번 달 큰 지출 TOP ${top3.length}</div>
             <div class="top3-list">
               ${top3.map((e, i) => `
                 <div class="top3-item">
@@ -1405,7 +1437,6 @@
       box.innerHTML = lines.join("");
     }
 
-    // === AI 영수증/스크린샷 일괄 인식 (최대 10장, 자동 모델 폴백 포함) ===
     function toggleApiKeyBox(forceOpen) {
       const box = document.getElementById("apiKeyBox");
       box.style.display = typeof forceOpen === "boolean"
@@ -1574,7 +1605,6 @@
       }
     }
 
-    // === 내역 추가/수정/삭제 ===
     function submitEntry() {
       const date = normalizeDate(document.getElementById("date").value);
       const type = document.getElementById("type").value;
@@ -1621,7 +1651,7 @@
 
     function cancelEdit() {
       editingId = null;
-      document.getElementById("submitBtn").textContent = "추가";
+      document.getElementById("submitBtn").textContent = "🧡 쏙 추가하기";
       document.getElementById("cancelEditBtn").style.display = "none";
       document.getElementById("amount").value = "";
       document.getElementById("item").value = "";
@@ -1803,10 +1833,11 @@
 
       ul.innerHTML = visible.map(e => {
         const isInc = e.type === "수입";
+        const badge = isInc ? "💎" : "🦝";
         return `
           <li>
             <div>
-              <span class="item-meta">${e.date.slice(5)} [${e.category} · ${e.payment || "기타"}]</span>
+              <span class="item-meta">${badge} ${e.date.slice(5)} [${e.category} · ${e.payment || "기타"}]</span>
               <span> ${e.item}</span>
             </div>
             <div class="item-right">
